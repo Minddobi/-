@@ -503,7 +503,8 @@ function introStep(t) {       // 도면 → 기울이기 → 한 바퀴 → 분�
 }
 function tween(to, dur = 900) { const from = {}; for (const k in to) from[k] = S[k]; tweens.push({ from, to, t0: performance.now(), dur }); dirty = true; }
 function syncButtons() { $('bPlan').setAttribute('aria-pressed', S.plan > .5); $('bEx').setAttribute('aria-pressed', S.ex > .5); }
-function frame(t) {
+function frame() {
+  const t = performance.now();
   if (intro !== null) { introStep((t - intro) / 1000); dirty = true; }
   if (tweens.length) {
     tweens = tweens.filter(w => { const k = ease((t - w.t0) / w.dur); for (const p in w.to) S[p] = lerp(w.from[p], w.to[p], k); if ('ex' in w.to) shDirty = true; return k < 1; });
