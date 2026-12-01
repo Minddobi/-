@@ -55,7 +55,6 @@ for r in S:
 k = np.exp(-0.5 * (np.arange(-12, 13) / 4.0) ** 2)
 sm = np.convolve(np.concatenate([hist[-12:], hist, hist[:12]]), k, "valid")
 theta = float(np.argmax(sm)) + 0.5
-print("dir hist", [(i, round(float(sm[i]))) for i in np.argsort(sm)[::-1][:1]], [(i, round(float(sm[i]))) for i in range(0,180,10)])
 while theta > 45: theta -= 90        # 큰길을 가로·세로 축 중 북쪽이 위에 가까운 쪽에 맞춘다
 th = math.radians(theta)
 ct, st = math.cos(th), math.sin(th)
@@ -96,6 +95,37 @@ for r in B:
     f = max(1, round((p + nb * Wn) / (1 + Wn)))
     r["F"], r["Hh"] = f, f * FLOOR_H
     r["basis"] = [p, int((w > 0.05).sum()), round(nb, 1)]
+
+# ---------- 전경 사진을 보고 고친 것: 순천향대학교 서울병원 본관 ----------
+# 사진에서 본관은 2층 기단 위에 병동 8개 층(왼쪽 날개는 2개 층 더), 정면에 유리 계단탑, 현관 캐노피, 옥상 간판이 있다.
+main["F"], main["Hh"], main["E"] = 10, 36.0, 3
+def landmark(p, h, roads):
+    """정면(진입로 쪽 긴 변)을 찾아 날개·유리탑·캐노피·간판의 자리를 정한다."""
+    c = list(p.minimum_rotated_rectangle.exterior.coords)[:4]
+    edges = [(c[i], c[(i + 1) % 4]) for i in range(4)]
+    edges.sort(key=lambda e: -math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]))
+    cen = p.centroid
+    def out_n(e):
+        mx, my = (e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2
+        l = math.hypot(mx - cen.x, my - cen.y); return ((mx - cen.x) / l, (my - cen.y) / l), (mx, my)
+    front = min(edges[:2], key=lambda e: roads.distance(Point(out_n(e)[1][0] + out_n(e)[0][0] * 12, out_n(e)[1][1] + out_n(e)[0][1] * 12)))
+    (ox, oy), _ = out_n(front)
+    a, b = front
+    if (b[0] - a[0]) * oy - (b[1] - a[1]) * ox > 0: a, b = b, a      # 밖에서 볼 때 a가 왼쪽
+    L = math.hypot(b[0] - a[0], b[1] - a[1]); tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    D = p.area / L; ang = math.atan2(ty, tx)
+    P = lambda s_, n_: (round(a[0] + tx * s_ - ox * n_, 2), round(a[1] + ty * s_ - oy * n_, 2))   # s: 정면을 따라, n: 안쪽으로
+    wl = 0.36 * L; wh = 7.2
+    wing = affinity.translate(affinity.rotate(box(-wl / 2 + .5, -(D - 2.5) / 2, wl / 2 - .5, (D - 2.5) / 2), ang, use_radians=True, origin=(0, 0)), *P(wl / 2, D / 2 + .75))
+    ex = [["box", *P(wl / 2, D / 2 + .75), round(wl - 1, 2), round(D - 2.5, 2), h, wh, round(ang, 4), 7, 4],          # 높은 왼쪽 날개
+          ["box", *P(wl / 2, D / 2 + .75), round(wl - .4, 2), round(D - 1.9, 2), h + wh, .35, round(ang, 4), 6, 4],
+          ["box", *P(wl + 3.5, .7), 7.0, 4.6, 0, h + 4.0, round(ang, 4), 14, 2],                                    # 유리 계단탑
+          ["box", *P(wl + 3.5, .7), 7.4, 5.0, h + 4.0, .3, round(ang, 4), 6, 2],
+          ["box", *P(.70 * L, -4.7), round(.5 * L, 2), 9.0, 4.9, .55, round(ang, 4), 6, 2]]                          # 현관 캐노피
+    for k in range(6): ex.append(["box", *P(.47 * L + k * (.46 * L / 5), -8.4), .6, .6, 0, 4.9, round(ang, 4), 7, 2])
+    s0, s1 = 1.6, wl - 1.6
+    ex.append(["sign", *P(s0, 1.9), *P(s1, 1.9), h + wh + .35, 3.4])                                              # 옥상 간판 (왼쪽 → 오른쪽)
+    return ex, wing
 
 # ---------- 건물 ----------
 def ring(c):  # 닫는 점 제거
@@ -162,6 +192,7 @@ def roof_items(poly, inner, floors, cls, rng):
     return items
 
 rng = random.Random(20261201)
+LOOP = unary_union([r_["g"] for r_ in S if r_["subtype"] == "road" and r_["class"] in ("service", "tertiary")])
 bout, est_list = [], []
 for r in B:
     g = r["g"]
@@ -181,13 +212,18 @@ for r in B:
         ent = {"h": h, "f": r["F"], "e": r["E"], "ph": ph}
         if name: ent["n"] = name
         if r["class"]: ent["c"] = r["class"]
+        if r["class"] == "hospital": ent["st"] = 1     # 붉은 띠 입면
         ip = polys(inner, 4.0)
         if ip:
             ent["p"] = tri(p)[2]
             ent["deck"] = [dict(zip("vi", tri(q)[:2])) for q in ip]
             ent["inr"] = [rr for q in ip for rr in tri(q)[2]]
             ent["top"] = [dict(zip("vi", tri(q)[:2])) for q in polys(p.difference(unary_union(ip)), 0.05)]
-            ent["o"] = roof_items(p, unary_union(ip).buffer(-0.35), r["F"], r["class"], rng)
+            keep = unary_union(ip).buffer(-0.35)
+            if r is main:
+                ent["ex"], wing = landmark(p, h, LOOP)
+                keep = keep.difference(wing.buffer(1.0))
+            ent["o"] = roof_items(p, keep, r["F"], r["class"], rng)
         else:
             v, i, rings = tri(p); ent["p"] = rings; ent["deck"] = [{"v": v, "i": i}]; ent["ph"] = 0.0
         c = p.representative_point(); ent["x"] = [round(c.x, 1), round(c.y, 1)]
@@ -319,7 +355,7 @@ rail_c = [pts for g in rails for pts in lines_of(g.intersection(RECT))]
 data = {
     "meta": {"release": "2026-11-18.0", "lat": round(lat0, 6), "lon": round(lon0, 6), "theta": round(theta, 2), "north": north, "w": W, "h": H,
              "floorH": FLOOR_H, "nb": len(bout), "nKnown": sum(1 for e in bout if e["e"] == 0),
-             "nEst": sum(1 for e in est_list if e["e"] == 1), "nConv": sum(1 for e in est_list if e["e"] == 2), "nRail": len(rail_c), "nXwData": nx, "nXwGen": len(xw) - nx},
+             "nEst": sum(1 for e in est_list if e["e"] == 1), "nConv": sum(1 for e in est_list if e["e"] == 2), "nPhoto": sum(1 for e in est_list if e["e"] == 3), "nRail": len(rail_c), "nXwData": nx, "nXwGen": len(xw) - nx},
     "b": bout, "est": est_list,
     "road": pack(road_c), "walk": pack(walk_c), "foot": pack(foot_c), "green": pack(green_c, 6),
     "lanes": lanes, "xw": xw, "steps": steps, "rail": rail_c,
@@ -327,5 +363,4 @@ data = {
 json.dump(data, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
 print(json.dumps(data["meta"], ensure_ascii=False))
 print("size", os.path.getsize(out), "est", len(est_list), "lanes", len(lanes), "xw", len(xw), "items", sum(len(e.get("o", [])) for e in bout))
-print("xwdbg", len(xw_lines), sum(1 for r in INF if r["class"]=="crossing" and RECT.contains(r["g"])), [round(min(c[0].distance(r["g"]) for c in carlines),1) for r in INF if r["class"]=="crossing" and RECT.contains(r["g"])][:20])
 print("floors dist", sorted({e["f"]: sum(1 for x in bout if x["f"] == e["f"]) for e in bout}.items()))

@@ -161,6 +161,15 @@ function strip(pts, wd, y, L, mat, flag, dash = 0, gap = 0, off = 0) { // 선을
     ph = (ph + len) % per;
   }
 }
+function signAt(x1, y1, x2, y2, y0, h, bid) {             // 옥상 간판: 앞면에만 글자, 뒤는 받침틀
+  const len = Math.hypot(x2 - x1, y2 - y1), tx = (x2 - x1) / len, ty = (y2 - y1) / len, ox = ty, oy = -tx, th = .35;   // (ox,oy) = 바깥쪽
+  const A = [x1, y0, -y1], B = [x2, y0, -y2], C = [x2, y0 + h, -y2], Dd = [x1, y0 + h, -y1], N = [-1, 0, 0, 0];
+  const bk = p => [p[0] - ox * th, p[1], p[2] + oy * th], sh = (p, s) => [p[0] + ox * s, p[1], p[2] - oy * s];
+  quad(sh(A, .02), sh(B, .02), sh(C, .02), sh(Dd, .02), 4, bid, 12, [0, 0, 1, 0], [1, 0, 1, 0], [1, 1, 1, 0], [0, 1, 1, 0]);
+  quad(bk(A), bk(B), bk(C), bk(Dd), 4, bid, 12, N, N, N, N); quad(Dd, C, bk(C), bk(Dd), 4, bid, 12, N, N, N, N);
+  quad(A, Dd, bk(Dd), bk(A), 4, bid, 12, N, N, N, N); quad(B, C, bk(C), bk(B), 4, bid, 12, N, N, N, N);
+  for (let k = 0; k <= 4; k++) { const s = len * k / 4, px = x1 + tx * s - ox * 1.3, py = y1 + ty * s - oy * 1.3; boxAt(px, py, .25, .25, y0, h * .8, Math.atan2(ty, tx), 4, bid, 7); }  // 버팀대
+}
 const hash1 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // 지반 판
@@ -189,8 +198,8 @@ D.rail.forEach(p => { strip(p, .16, .2, 1, 4, 2, 0, 0, .72); strip(p, .16, .2, 1
 const onEdge = (x1, y1, x2, y2) => (Math.abs(Math.abs(x1) - hw) < .02 && Math.abs(x1 - x2) < .02) || (Math.abs(Math.abs(y1) - hh) < .02 && Math.abs(y1 - y2) < .02);
 let maxH = 0; const acJobs = [];
 D.b.forEach((b, bi) => {
-  const bid = bi + 1, e = b.e ? 256 : 0, fh = b.h / b.f, top = b.h + b.ph, bay = 2.7 + 1.6 * hash1(bid);
-  maxH = Math.max(maxH, top + 4);
+  const bid = bi + 1, e = (b.e === 1 || b.e === 2 ? 256 : 0) + (b.st ? 512 : 0), fh = b.h / b.f, top = b.h + b.ph, bay = 2.7 + 1.6 * hash1(bid);
+  maxH = Math.max(maxH, top + (b.ex ? 16 : 4));
   const uv = (y0, y1, win) => (x1, y1_, x2, y2_) => {
     if (onEdge(x1, y1_, x2, y2_)) return { u0: 0, u1: 0, v0: 0, v1: 0, nb: 0, fl: 0, mat: 10 };
     const len = Math.hypot(x2 - x1, y2_ - y1_), nb = win ? Math.max(0, Math.floor((len - .5) / bay)) : 0, u0 = -(len - nb * bay) / 2 / bay;
@@ -212,6 +221,10 @@ D.b.forEach((b, bi) => {
     else acJobs.push(() => boxAt(x, y, w, d, b.h + .12, h, a, 4, bid, 7 + e));   // 실외기 (멀리서는 생략하려고 맨 뒤에 둔다)
   });
 });
+D.b.forEach((b, bi) => (b.ex || []).forEach(x => {          // 사진을 보고 더한 것: 날개 · 유리탑 · 캐노피 · 간판
+  if (x[0] === 'box') boxAt(x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[9], bi + 1, x[8]);
+  else if (x[0] === 'sign') signAt(x[1], x[2], x[3], x[4], x[5], x[6], bi + 1);
+}));
 const nMain = mesh.P.length / 3; acJobs.forEach(f => f()); const nAll = mesh.P.length / 3;
 
 /* ───────────── 2. WebGL2 ───────────── */
@@ -230,18 +243,22 @@ const FS_G = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vW; in vec3 vN; in vec4 vU; flat in vec2 vM;
 uniform vec3 uCam,uSun,uPaper; uniform mat4 uLVP; uniform float uSunK,uNight,uPlan,uLit,uShowEst,uSel,uLB;
-uniform sampler2DShadow tSh;
+uniform sampler2DShadow tSh; uniform sampler2D tSign;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float hash(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 void main(){
   vec3 n=normalize(vN); if(dot(n,uCam)<0.) n=-n;
-  float mat=mod(vM.y,256.), est=floor(vM.y/256.), bid=vM.x; bool bld=(mat>4.5&&mat<7.5)||mat==10.;
+  float mat=mod(vM.y,256.), est=mod(floor(vM.y/256.),2.), sty=floor(vM.y/512.), bid=vM.x; bool bld=(mat>4.5&&mat<7.5)||mat==10.||mat==12.||mat==14.;
   vec3 base=vec3(.937,.925,.894); float id=mat;
   if(mat==2.) base=vec3(.80,.795,.78); else if(mat==3.) base=vec3(.90,.89,.86); else if(mat==9.) base=vec3(.91,.885,.83);
   else if(mat==11.) base=vec3(.855,.895,.80); else if(mat==8.) base=vec3(.74,.72,.67); else if(mat==10.) base=vec3(.36,.35,.34);
   else if(mat==5.) base=vec3(.965,.957,.935); else if(mat==6.) base=vec3(.985,.98,.965); else if(mat==7.) base=vec3(.93,.92,.895);
   else if(mat==4.){ id=2.; base=vU.x<.5?vec3(.985,.98,.96):vU.x<1.5?vec3(.93,.80,.36):vec3(.42,.41,.40); }
-  if(bld) id=16.+mod(bid*7.,231.);
+  else if(mat==12.) base=vec3(.58,.25,.19); else if(mat==14.) base=vec3(.42,.60,.80);
+  if(mat==5. && sty>.5 && vU.y>2. && vU.y<vU.w && fract(vU.y)<.36) base=vec3(.74,.43,.34);   // 병원: 층마다 붉은 띠
+  bool signF=mat==12. && vU.z>.5 && dot(normalize(vN),uCam)>0.; vec4 sg=vec4(0.);
+  if(signF){ sg=texture(tSign,vU.xy); base=sg.rgb; }
+  if(bld) id=16.+mod(bid*7.,231.)+(mat==14.?3.:0.)+(mat==12.?5.:0.);
   // 세 단계: 햇빛 받는 윗면 / 햇빛 받는 벽 / 그늘
   float ndl=dot(n,uSun), lit=0.;
   if(uSunK>0. && ndl>.03){
@@ -260,18 +277,26 @@ void main(){
   if(bld && bid==uSel) col=mix(col,vec3(.90,.36,.18),.72);
   // 밤
   col=mix(col,col*vec3(.17,.20,.31)+vec3(.012,.018,.04),uNight);
+  if(signF) col=mix(col,sg.rgb,uNight*(.25+.75*sg.a));        // 밤에는 글자에 불
   // 창: 칸마다 사각 테두리와 중간 창살. 밤에는 일부에 불.
   float wl=0.;
+  if(mat==5. && sty>.5 && vU.y>2. && vU.y<vU.w){ float e=abs(fract(vU.y)-.36)/fwidth(vU.y); wl=(1.-smoothstep(.3,1.,e))*smoothstep(.16,.07,fwidth(vU.y))*.8; }
+  if(mat==14. && up<.5){                                       // 유리탑: 멀리언 격자
+    float gu=(vW.x*n.z-vW.z*n.x)/1.45, gv=vW.y/3.6; vec2 g=abs(fract(vec2(gu,gv))-.5), fw=fwidth(vec2(gu,gv));
+    wl=max(1.-smoothstep(.3,1.,(.5-g.x)/fw.x),1.-smoothstep(.3,1.,(.5-g.y)/fw.y))*smoothstep(.2,.08,fw.x)*.75;
+    col=mix(col,vec3(.62,.80,.95),uNight*.55);
+  }
   if(mat==5. && vU.z>.5 && vU.x>0. && vU.x<vU.z && vU.y>0. && vU.y<vU.w){
     float fu=fract(vU.x), fv=fract(vU.y), bay=floor(vU.x), fl=floor(vU.y);
     float gx=fwidth(vU.x), gy=fwidth(vU.y);
     bool shop=fl<.5 && hash(vec3(bid,7.,3.))>.45;
     vec2 c=shop?vec2(.5,.40):vec2(.5,.52), hs=shop?vec2(.40,.34):vec2(.29+.07*hash(vec3(bid,1.,2.)),.24);
+    if(sty>.5){ c=vec2(.5,.66); hs=vec2(.42,.22); if(fl<1.5){ c=vec2(.5,.45); hs=vec2(.44,.36); } }   // 병원: 띠 위의 가로로 긴 창
     vec2 d=(abs(vec2(fu,fv)-c)-hs)/max(vec2(gx,gy),1e-5);     // 화면 픽셀 단위 거리
     float sd=max(d.x,d.y), vis=smoothstep(.10,.045,gx)*smoothstep(.16,.07,gy);
-    wl=(1.-smoothstep(.35,1.1,abs(sd)))*vis;
+    wl=max(wl,(1.-smoothstep(.35,1.1,abs(sd)))*vis);
     if(sd<0.){
-      wl=max(wl,(1.-smoothstep(.3,.9,abs(fu-c.x)/gx))*vis*.8);
+      wl=max(wl,(1.-smoothstep(.3,.9,abs(fu-c.x)/gx))*vis*.8*(1.-sty));
       float h=hash(vec3(bid,bay,fl));
       vec3 glow=mix(vec3(1.,.80,.42),vec3(.98,.93,.78),hash(vec3(bay,bid,fl+9.)));
       col=mix(col,glow,step(h,uLit)*uNight*vis);
@@ -332,6 +357,22 @@ const vaoFS = gl.createVertexArray();
 function tex(w, h, ifmt, fmt, type, filter) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+// 간판 그림 (2D 캔버스 → 텍스처)
+const tSign = gl.createTexture();
+function paintSign() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 176; const x = c.getContext('2d'), Hh = c.height;
+  x.fillStyle = '#8f3d2e'; x.fillRect(0, 0, 1024, Hh); x.strokeStyle = '#6f2c21'; x.lineWidth = 2;
+  for (let i = 0; i <= 1024; i += 22) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, Hh); x.stroke(); } for (let j = 0; j <= Hh; j += 22) { x.beginPath(); x.moveTo(0, j); x.lineTo(1024, j); x.stroke(); }
+  x.fillStyle = '#7dc242'; x.fillRect(26, 22, 110, Hh - 44); x.fillStyle = '#1b6fc2'; x.fillRect(136, 22, 196, Hh - 44);
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 104px "Arial Black","Helvetica Neue",Arial,sans-serif'; x.fillText('SCH', 234, Hh / 2 + 6, 176);
+  x.font = '900 112px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; x.fillStyle = '#fff6ee'; x.fillText('순천향대학교병원', 678, Hh / 2 + 6, 640);
+  const im = x.getImageData(0, 0, 1024, Hh), d = im.data;                 // 알파 = 밤에 빛나는 정도(밝은 글자 · 로고)
+  for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = hi > 150 ? 255 : 0; }
+  gl.bindTexture(gl.TEXTURE_2D, tSign); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+paintSign(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintSign(); dirty = true; });
 // 그림자 지도
 const SM = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
 const tSh = tex(SM, SM, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
@@ -442,6 +483,7 @@ function draw() {
   gl.uniform1f(u.uSunK, sunK); gl.uniform1f(u.uNight, night); gl.uniform1f(u.uPlan, S.plan); gl.uniform1f(u.uLit, lit); gl.uniform1f(u.uShowEst, showEst * (1 - S.plan));
   gl.uniform1f(u.uSel, sel + 1); gl.uniform1f(u.uLB, LV.bias);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSh); gl.uniform1i(u.tSh, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tSign); gl.uniform1i(u.tSign, 1);
   gl.drawArrays(gl.TRIANGLES, 0, count);
   gl.bindVertexArray(vaoFS); gl.disable(gl.DEPTH_TEST);                 // ③ 선 찾기
   gl.bindFramebuffer(gl.FRAMEBUFFER, G.fo); gl.useProgram(pL.p); u = pL.u;
@@ -463,7 +505,7 @@ function overlay() {
   const ink = getComputedStyle(document.body).getPropertyValue('--ink').trim(), mute = getComputedStyle(document.body).getPropertyValue('--mute').trim();
   c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1; c.font = '600 12px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; c.textBaseline = 'middle';
   // 병원 이름표
-  const hy = hosp.h + hosp.ph + S.ex * GAP[3], a = project(hosp.x[0], hy, -hosp.x[1]), ll = 34 + 30 * (1 - S.plan);
+  const hy = hosp.h + hosp.ph + S.ex * GAP[3] + (1 - S.plan) * 0, a = project(hosp.x[0], hy, -hosp.x[1]), ll = 34 + 30 * (1 - S.plan);
   if (S.plan < .5) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0], a[1] - ll); c.lineTo(a[0] + 14, a[1] - ll); c.stroke(); c.beginPath(); c.arc(a[0], a[1], 2.2, 0, 7); c.fill(); }
   const tx = S.plan < .5 ? a[0] + 18 : a[0] + 40, ty = S.plan < .5 ? a[1] - ll : a[1] - 46, label = '순천향대학교 서울병원', tw = c.measureText(label).width;
   if (S.plan >= .5) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(tx - 4, ty + 6); c.stroke(); }
@@ -557,7 +599,7 @@ function pick(cxp, cyp) {
     for (let y = top; y >= 0; y -= 1) { const t = (y + off - o[1]) / f[1]; if (t >= bt) break; const x = o[0] + f[0] * t, z = o[2] + f[2] * t; if (pip(bd.p[0], x, -z)) { best = i; bt = t; break; } } });
   return best;
 }
-const describe = b => `${b.n ? b.n + ' · ' : ''}${b.f}층${b.e === 1 ? ' <i>추정</i>' : b.e === 2 ? ' <i>높이에서 환산</i>' : ''} · ${b.h.toFixed(1)} m · ${b.a.toLocaleString()} ㎡`;
+const describe = b => `${b.n ? b.n + ' · ' : ''}${b.f}층${b.e === 1 ? ' <i>추정</i>' : b.e === 2 ? ' <i>높이에서 환산</i>' : b.e === 3 ? ' <i>사진 보고 고침</i>' : ''} · ${b.h.toFixed(1)} m · ${b.a.toLocaleString()} ㎡`;
 function hover(e) { if (intro !== null) return; const i = pick(e.clientX, e.clientY), tip = $('tip');
   if (i < 0) { tip.style.display = 'none'; return; } tip.innerHTML = describe(D.b[i]); tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 260) + 'px'; tip.style.top = e.clientY + 16 + 'px'; }
 function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }
@@ -571,7 +613,7 @@ function select(i, fly) { sel = i; dirty = true;
 let sortK = 'a', sortDir = -1;
 function rows() {
   const L = D.est.map((e, k) => ({ ...e, k })).sort((p, q) => (sortK === 'n' ? (p.n || '~' + p.id).localeCompare(q.n || '~' + q.id, 'ko') : p[sortK] - q[sortK]) * sortDir);
-  $('rows').innerHTML = L.map(e => `<tr data-k="${e.k}" tabindex="0"><td>${e.n || '이름 없음'}<small>${e.id} · ${e.src === 'OSM' ? 'OpenStreetMap' : '기계학습 윤곽'}${e.c ? ' · ' + e.c : ''}${e.e === 1 ? ` · 면적 기준 ${e.b[0]}층, 이웃 ${e.b[1]}동 평균 ${e.b[2]}층` : ' · 높이에서 환산'}</small></td><td class="num">${e.a.toLocaleString()}</td><td class="num">${e.f}</td><td class="num">${e.h.toFixed(1)}</td></tr>`).join('');
+  $('rows').innerHTML = L.map(e => `<tr data-k="${e.k}" tabindex="0"><td>${e.n || '이름 없음'}<small>${e.id} · ${e.src === 'OSM' ? 'OpenStreetMap' : '기계학습 윤곽'}${e.c ? ' · ' + e.c : ''}${e.e === 1 ? ` · 면적 기준 ${e.b[0]}층, 이웃 ${e.b[1]}동 평균 ${e.b[2]}층` : e.e === 3 ? ' · 전경 사진을 보고 고침(자동 추정은 7층)' : ' · 높이에서 환산'}</small></td><td class="num">${e.a.toLocaleString()}</td><td class="num">${e.f}</td><td class="num">${e.h.toFixed(1)}</td></tr>`).join('');
 }
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; const k = +tr.dataset.k, i = D.b.findIndex(b => b.k === k); select(i, true); });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
@@ -582,7 +624,7 @@ $('t').addEventListener('input', e => { minutes = +e.target.value; setSun(); });
 $('date').value = date.map((v, i) => String(v).padStart(i ? 2 : 4, '0')).join('-');
 $('date').addEventListener('change', e => { const p = e.target.value.split('-').map(Number); if (p.length === 3 && p[0]) { date = p; daySummary(); setSun(); } });
 $('nEst').textContent = D.est.length + '동';
-$('stat').textContent = `건물 ${MT.nb}동 가운데 층수 자료가 있는 것 ${MT.nKnown}동, 추정 ${MT.nEst + MT.nConv}동. 큰길(한남대로)에 맞춰 ${Math.abs(MT.theta).toFixed(1)}° 돌렸다. 자료: Overture Maps ${MT.release} (OpenStreetMap 포함).`;
+$('stat').textContent = `건물 ${MT.nb}동 가운데 층수 자료가 있는 것 ${MT.nKnown}동, 추정 ${MT.nEst + MT.nConv}동, 사진으로 고친 것 ${MT.nPhoto}동. 큰길(한남대로)에 맞춰 ${Math.abs(MT.theta).toFixed(1)}° 돌렸다. 자료: Overture Maps ${MT.release} (OpenStreetMap 포함).`;
 rows(); window.addEventListener('resize', resize); resize(); daySummary(); setSun();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, { yaw: 45, pitch: ISO, scale: sIso, plan: 0 }); else startIntro();
 syncButtons(); requestAnimationFrame(frame);
