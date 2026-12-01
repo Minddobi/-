@@ -1,5 +1,6 @@
 """Overture 원본 → 액소노메트릭 지도용 data.json
-사용: python3 prep_data.py <parquet 폴더> <data.json>
+사용: python3 prep_data.py <parquet 폴더> <data.json> [traced.json]
+   traced.json(trace_reference.py 결과)을 주면 참고 지도에서 딴 건물 윤곽과 도로 띠로 보정한다.
  - 본관 중심, 큰길 방향으로 회전한 500 x 350 m 직사각형으로 자른다.
  - 층수·높이가 없는 건물은 면적과 주변 건물로 추정한다(e=1).
  - 평지붕 시설(파라펫, 옥탑 계단실, 물탱크, 실외기)과 도로 요소를 만든다.
@@ -66,6 +67,65 @@ for L_ in (B, S, LU, INF):
 RECT = box(-W / 2, -H / 2, W / 2, H / 2)
 north = [round(st, 4), round(ct, 4)]   # 지도 좌표에서 북쪽 단위벡터
 
+# ---------- 참고 지도로 보정 ----------
+REF = None
+if len(sys.argv) > 3:
+    REF = json.load(open(sys.argv[3])); RP = REF["georef"]; RW, RH = REF["size"]
+    from PIL import Image
+    ROADM = np.array(Image.open(sys.argv[3].replace(".json", "_road.png")).convert("L")) > 127
+    def ref_px(x, y):
+        S_, cx_, cy_, rot = RP; e, n = x * ct - y * st, x * st + y * ct      # 지도 좌표 → 동·북 → 화소
+        c, s_ = math.cos(rot), math.sin(rot); e, n = e * c - n * s_, e * s_ + n * c
+        return cx_ + e * S_, cy_ - n * S_
+    def ref_loc(px, py):
+        S_, cx_, cy_, rot = RP; e, n = (px - cx_) / S_, (cy_ - py) / S_
+        c, s_ = math.cos(-rot), math.sin(-rot); e, n = e * c - n * s_, e * s_ + n * c
+        return e * ct + n * st, -e * st + n * ct
+    COVER = Polygon([ref_loc(*q) for q in ((6, 6), (RW - 6, 6), (RW - 6, RH - 6), (6, RH - 6))])
+    # 참고 지도 범위 안: 기계학습 윤곽은 버리고(도로 위에 걸치는 등 부정확), OSM 건물은 그대로 둔다.
+    is_osm = lambda r: r["sources"][0]["dataset"] == "OpenStreetMap"
+    B = [r for r in B if is_osm(r) or not COVER.contains(r["g"].centroid)]
+    keep = unary_union([r["g"].buffer(0) for r in B if r["g"].intersects(COVER)])
+    nref = 0
+    for i, t in enumerate(REF["b"]):
+        g = Polygon(list(zip(t["p"][0::2], t["p"][1::2]))).buffer(0)
+        if g.is_empty or not COVER.buffer(-3).contains(g): continue           # 화면 가장자리에서 잘린 것은 뺀다
+        ov = g.intersection(keep).area / g.area
+        if ov > .25: continue                                                # 이미 있는 건물
+        if ov > 0:
+            parts_ = [q for q in (g.difference(keep.buffer(.4)).geoms if hasattr(g.difference(keep.buffer(.4)), "geoms") else [g.difference(keep.buffer(.4))]) if q.geom_type == "Polygon"]
+            if not parts_: continue
+            g = max(parts_, key=lambda q: q.area)
+        if g.area < 18: continue
+        B.append({"g": g, "class": "commercial" if t["k"] == "c" else None, "names": None, "num_floors": None, "height": None,
+                  "is_underground": False, "sources": [{"dataset": "REF"}], "id": "ref%05d" % i}); nref += 1
+    print("reference: +%d buildings" % nref)
+
+    def road_fix(g, w_total):
+        """중심선 양옆으로 도로 띠를 재서 (옆으로 옮길 거리, 띠 폭)을 돌려준다. 못 재면 None, 띠가 안 보이면 'unseen'."""
+        offs, wids, seen, n = [], [], 0, 0
+        for d_ in np.arange(2, g.length - 2 + 1e-6, 4.0):
+            p0, p1 = g.interpolate(d_ - 1), g.interpolate(d_ + 1); dx, dy = p1.x - p0.x, p1.y - p0.y; L_ = math.hypot(dx, dy)
+            if L_ < 1e-6: continue
+            q = g.interpolate(d_); lx, ly = -dy / L_, dx / L_; ts = np.arange(-16, 16.01, .5); row = []
+            px, py = ref_px(q.x, q.y)
+            if not (8 < px < RW - 8 and 8 < py < RH - 8): continue
+            n += 1
+            for t_ in ts:
+                u, v = ref_px(q.x + lx * t_, q.y + ly * t_); row.append(0 <= int(v) < RH and 0 <= int(u) < RW and bool(ROADM[int(v), int(u)]))
+            row = np.array(row); idx = np.where(row)[0]
+            if not len(idx): continue
+            c = idx[np.argmin(np.abs(ts[idx]))]
+            if abs(ts[c]) > 5: continue
+            seen += 1; a = b = c
+            while a > 0 and row[a - 1]: a -= 1
+            while b < len(row) - 1 and row[b + 1]: b += 1
+            if a == 0 or b == len(row) - 1: continue                         # 교차로·광장처럼 끝이 안 보이는 곳
+            offs.append((ts[a] + ts[b]) / 2); wids.append(ts[b] - ts[a] + .5)
+        if n >= 3 and seen < .3 * n: return "unseen"
+        if len(offs) < 3 or len(offs) < .35 * n: return None
+        return float(np.median(offs)), float(np.median(wids))
+
 # ---------- 층수 추정 ----------
 def prior(a, cls):
     p = 1 if a < 40 else 2 if a < 80 else 3 if a < 160 else 4 if a < 320 else 5 if a < 650 else 6 if a < 1300 else 8
@@ -91,7 +151,7 @@ for r in B:
     w = np.exp(-d / 90.0) * np.exp(-(np.log(KA / max(r["area"], 5.0))) ** 2 / (2 * 0.7 ** 2)) * (d < 260)
     sw = float(w.sum()); p = prior(r["area"], r["class"])
     nb = float((w * KF).sum() / sw) if sw > 1e-6 else p
-    Wn = min(sw, 2.0)
+    Wn = min(sw, 2.0) * (0.35 if r["area"] < 150 else 1.0)   # 작은 집은 멀리 있는 아파트·병원 층수에 덜 끌리게
     f = max(1, round((p + nb * Wn) / (1 + Wn)))
     r["F"], r["Hh"] = f, f * FLOOR_H
     r["basis"] = [p, int((w > 0.05).sum()), round(nb, 1)]
@@ -235,7 +295,7 @@ for r in B:
         c = parts[0].representative_point()
         est_list.append({"id": r["id"][:8], "n": name or "", "c": r["class"] or "", "a": round(r["area"]), "f": r["F"], "h": round(r["Hh"], 1),
                          "e": r["E"], "b": r.get("basis"), "x": [round(c.x, 1), round(c.y, 1)],
-                         "src": "OSM" if r["sources"][0]["dataset"] == "OpenStreetMap" else "ML"})
+                         "src": {"OpenStreetMap": "OSM", "REF": "REF"}.get(r["sources"][0]["dataset"], "ML")})
 allb = unary_union([Polygon(e["p"][0][i:i + 2] for i in range(0, len(e["p"][0]), 2)) if False else
                     Polygon(list(zip(e["p"][0][0::2], e["p"][0][1::2]))) for e in bout]).buffer(0)
 
@@ -246,6 +306,7 @@ SIDE = {"motorway": 0, "trunk": 3, "primary": 4, "secondary": 3, "tertiary": 2.2
 FOOT = ("footway", "path", "steps", "cycleway", "pedestrian")
 CLIP = RECT.buffer(40)
 cars, foots, rails, lanes, xw_lines = [], [], [], [], []
+nfix = 0
 for r in S:
     g = r["g"]
     if not g.intersects(CLIP): continue
@@ -268,6 +329,19 @@ for r in S:
         else: foots.append((g, w, cls))
         continue
     sw = SIDE.get(cls, 0) * (0.7 if link else 1)
+    g0 = g
+    if REF and cls not in ("trunk", "primary") and not link:
+        fx = road_fix(g, w + 2 * sw)
+        if fx == "unseen": w, sw = min(w, 3.0), 0                 # 참고 지도에 길이 안 그려진 골목
+        elif fx:
+            off, tot = fx; nfix += 1
+            if abs(off) > .6:
+                try:
+                    g2 = g.offset_curve(off)
+                    if g2.geom_type == "LineString" and not g2.is_empty: g = g2
+                except Exception: pass
+            if sw > 0: sw = min(sw, max(1.5, tot * .16)); w = max(4.0, tot - 2 * sw)
+            else: w = min(max(3.0, tot), 9.0)
     cars.append((g, w, sw, cls, oneway, link))
 
 road = unary_union([g.buffer(w / 2, cap_style=1, join_style=1) for g, w, *_ in cars])
@@ -287,12 +361,12 @@ def pack(g, amin=1.5, simp=0.12):
 # 차선: 중앙선과 차선 경계 (교차로 안쪽은 지운다)
 junc = []
 big = [(g, w) for g, w, sw, cls, ow, link in cars if cls in ("trunk", "primary", "secondary", "tertiary")]
-ends = {}
-for g, w in big:
-    for pt in (g.coords[0], g.coords[-1]):
-        k_ = (round(pt[0], 1), round(pt[1], 1)); ends.setdefault(k_, []).append(w)
-for k_, ws in ends.items():
-    if len(ws) >= 3: junc.append(Point(k_).buffer(max(ws) * 0.75))
+EP = [(pt, w) for g, w in big for pt in (g.coords[0], g.coords[-1])]
+def near_ends(pt):          # 같은 교차로에 모인 끝점들의 폭 (보정으로 끝점이 조금 어긋나도 묶이게 9 m 안)
+    return [w for q, w in EP if math.hypot(q[0] - pt[0], q[1] - pt[1]) < 9]
+for pt, w in EP:
+    ws = near_ends(pt)
+    if len(ws) >= 3: junc.append(Point(pt).buffer(max(ws) * 0.75))
 junc = unary_union(junc) if junc else Polygon()
 def lines_of(g):
     if g.is_empty: return []
@@ -317,7 +391,7 @@ carlines = [(g, w) for g, w, sw, cls, ow, link in cars if w >= 5]
 def add_xw(pt, hint=None):
     best = min(carlines, key=lambda c: c[0].distance(pt))
     g, w = best
-    if g.distance(pt) > 4 or not RECT.contains(pt): return
+    if g.distance(pt) > 9 or not RECT.contains(pt): return
     s = g.project(pt); a = g.interpolate(max(0, s - 1)); b = g.interpolate(min(g.length, s + 1))
     dx, dy = b.x - a.x, b.y - a.y; L = math.hypot(dx, dy)
     if L < 1e-6: return
@@ -337,7 +411,7 @@ nx = len(xw)
 for g, w in big:
     for end in (0, 1):
         pt = g.coords[0] if end == 0 else g.coords[-1]
-        ws = ends.get((round(pt[0], 1), round(pt[1], 1)), [])
+        ws = near_ends(pt)
         if len(ws) >= 3 and g.length > max(ws) * 2 + 8:
             d_ = max(ws) * 0.75 + 2.5
             add_xw(g.interpolate(d_ if end == 0 else g.length - d_))
@@ -355,12 +429,13 @@ rail_c = [pts for g in rails for pts in lines_of(g.intersection(RECT))]
 data = {
     "meta": {"release": "2026-11-18.0", "lat": round(lat0, 6), "lon": round(lon0, 6), "theta": round(theta, 2), "north": north, "w": W, "h": H,
              "floorH": FLOOR_H, "nb": len(bout), "nKnown": sum(1 for e in bout if e["e"] == 0),
-             "nEst": sum(1 for e in est_list if e["e"] == 1), "nConv": sum(1 for e in est_list if e["e"] == 2), "nPhoto": sum(1 for e in est_list if e["e"] == 3), "nRail": len(rail_c), "nXwData": nx, "nXwGen": len(xw) - nx},
+             "nEst": sum(1 for e in est_list if e["e"] == 1), "nConv": sum(1 for e in est_list if e["e"] == 2), "nPhoto": sum(1 for e in est_list if e["e"] == 3), "nRail": len(rail_c), "nRef": sum(1 for e in est_list if e["src"] == "REF"), "nRoadFix": nfix, "nXwData": nx, "nXwGen": len(xw) - nx},
     "b": bout, "est": est_list,
     "road": pack(road_c), "walk": pack(walk_c), "foot": pack(foot_c), "green": pack(green_c, 6),
     "lanes": lanes, "xw": xw, "steps": steps, "rail": rail_c,
 }
 json.dump(data, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump({"cl": [[[round(c, 2) for q in g.coords for c in q], w, cls] for g, w, sw, cls, ow, link in cars]}, open(out + ".aux.json", "w"))
 print(json.dumps(data["meta"], ensure_ascii=False))
 print("size", os.path.getsize(out), "est", len(est_list), "lanes", len(lanes), "xw", len(xw), "items", sum(len(e.get("o", [])) for e in bout))
-print("floors dist", sorted({e["f"]: sum(1 for x in bout if x["f"] == e["f"]) for e in bout}.items()))
+if False: print("floors dist", sorted({e["f"]: sum(1 for x in bout if x["f"] == e["f"]) for e in bout}.items()))

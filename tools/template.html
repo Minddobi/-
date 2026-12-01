@@ -613,7 +613,7 @@ function select(i, fly) { sel = i; dirty = true;
 let sortK = 'a', sortDir = -1;
 function rows() {
   const L = D.est.map((e, k) => ({ ...e, k })).sort((p, q) => (sortK === 'n' ? (p.n || '~' + p.id).localeCompare(q.n || '~' + q.id, 'ko') : p[sortK] - q[sortK]) * sortDir);
-  $('rows').innerHTML = L.map(e => `<tr data-k="${e.k}" tabindex="0"><td>${e.n || '이름 없음'}<small>${e.id} · ${e.src === 'OSM' ? 'OpenStreetMap' : '기계학습 윤곽'}${e.c ? ' · ' + e.c : ''}${e.e === 1 ? ` · 면적 기준 ${e.b[0]}층, 이웃 ${e.b[1]}동 평균 ${e.b[2]}층` : e.e === 3 ? ' · 전경 사진을 보고 고침(자동 추정은 7층)' : ' · 높이에서 환산'}</small></td><td class="num">${e.a.toLocaleString()}</td><td class="num">${e.f}</td><td class="num">${e.h.toFixed(1)}</td></tr>`).join('');
+  $('rows').innerHTML = L.map(e => `<tr data-k="${e.k}" tabindex="0"><td>${e.n || '이름 없음'}<small>${e.id} · ${e.src === 'OSM' ? 'OpenStreetMap' : e.src === 'REF' ? '참고 지도에서 딴 윤곽' : '기계학습 윤곽'}${e.c ? ' · ' + e.c : ''}${e.e === 1 ? ` · 면적 기준 ${e.b[0]}층, 이웃 ${e.b[1]}동 평균 ${e.b[2]}층` : e.e === 3 ? ' · 전경 사진을 보고 고침(자동 추정은 7층)' : ' · 높이에서 환산'}</small></td><td class="num">${e.a.toLocaleString()}</td><td class="num">${e.f}</td><td class="num">${e.h.toFixed(1)}</td></tr>`).join('');
 }
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; const k = +tr.dataset.k, i = D.b.findIndex(b => b.k === k); select(i, true); });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
@@ -624,7 +624,7 @@ $('t').addEventListener('input', e => { minutes = +e.target.value; setSun(); });
 $('date').value = date.map((v, i) => String(v).padStart(i ? 2 : 4, '0')).join('-');
 $('date').addEventListener('change', e => { const p = e.target.value.split('-').map(Number); if (p.length === 3 && p[0]) { date = p; daySummary(); setSun(); } });
 $('nEst').textContent = D.est.length + '동';
-$('stat').textContent = `건물 ${MT.nb}동 가운데 층수 자료가 있는 것 ${MT.nKnown}동, 추정 ${MT.nEst + MT.nConv}동, 사진으로 고친 것 ${MT.nPhoto}동. 큰길(한남대로)에 맞춰 ${Math.abs(MT.theta).toFixed(1)}° 돌렸다. 자료: Overture Maps ${MT.release} (OpenStreetMap 포함).`;
+$('stat').textContent = `건물 ${MT.nb}동 가운데 층수 자료가 있는 것 ${MT.nKnown}동, 추정 ${MT.nEst + MT.nConv}동, 사진으로 고친 것 ${MT.nPhoto}동.${MT.nRef ? ` 윤곽 ${MT.nRef}동은 참고 지도 화면에서 땄다.` : ''} 큰길(한남대로)에 맞춰 ${Math.abs(MT.theta).toFixed(1)}° 돌렸다. 자료: Overture Maps ${MT.release} (OpenStreetMap 포함).`;
 rows(); window.addEventListener('resize', resize); resize(); daySummary(); setSun();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, { yaw: 45, pitch: ISO, scale: sIso, plan: 0 }); else startIntro();
 syncButtons(); requestAnimationFrame(frame);

@@ -20,17 +20,28 @@
 ## 다시 만들기
 
 ```sh
-pip install pyarrow shapely pyproj numpy mapbox_earcut
-python3 tools/fetch_overture.py raw/                 # Overture Maps 2026-11-18.0 (S3, 익명)
-python3 tools/prep_data.py raw/ data.json            # 투영 · 회전 · 층수 추정 · 도로 · 옥상 시설
+pip install pyarrow shapely pyproj numpy mapbox_earcut pillow scipy scikit-image
+python3 tools/fetch_overture.py raw/                              # Overture Maps 2026-11-18.0 (S3, 익명)
+python3 tools/prep_data.py raw/ data.json tools/ref/traced.json   # 투영 · 회전 · 층수 추정 · 도로 · 옥상 시설
 python3 tools/build.py data.json hannam-axonometric.html
+```
+
+`tools/ref/`는 참고 지도 화면에서 읽어 온 건물 윤곽과 도로 띠다. 다른 화면으로 다시 만들려면:
+
+```sh
+python3 tools/prep_data.py raw/ base.json                         # 참고 없이 한 번
+python3 tools/trace_reference.py <지도 캡처> base.json tools/ref/traced.json
 ```
 
 ## 자료와 한계
 
 - 자료: Overture Maps 2026-11-18.0 (건물 · 교통 · 기반 테마, OpenStreetMap과 기계학습 윤곽 포함).
-- 범위 안 건물 143동 가운데 층수가 원본에 있는 것은 3동뿐이다. 139동은 바닥 면적과 반경 260 m 안
-  층수가 알려진 건물의 가중 평균으로 추정했고, 목록과 지붕 빗금으로 따로 표시한다.
+- 건물 352동. Overture의 OSM 건물 34동은 그대로 쓰고, 참고 지도 화면이 덮는 곳에서는 부정확한 기계학습 윤곽을 버리고
+  화면에서 딴 윤곽 318동을 넣었다(좌표 맞춤 오차는 도로 기준 평균 3.5 m). 화면 밖 모서리는 Overture 그대로다.
+- 층수가 원본에 있는 것은 3동뿐이다. 348동은 바닥 면적과 반경 260 m 안 층수가 알려진 건물의 가중 평균으로
+  추정했고, 목록과 지붕 빗금으로 따로 표시한다.
+- 차도 49개 구간은 참고 지도의 도로 띠에 맞춰 위치와 폭을 고쳤다. 화면에 길이 안 그려진 골목은 폭 3 m로 줄였다.
+- 참고 지도 화면은 네이버 지도 캡처다. 거기서 딴 윤곽은 네이버의 지도 자료에서 나온 것이므로 공개 배포 전에 이용 조건을 확인해야 한다.
 - 순천향대학교 서울병원 본관은 전경 사진을 보고 고쳤다: 7층(자동 추정) → 10층, 왼쪽 날개 2개 층,
   정면 유리 계단탑, 현관 캐노피, 옥상 간판. 병원 건물 입면에는 층마다 붉은 띠를 넣었다. 치수는 사진 눈대중이다.
 - 범위 안에 지상 철도는 없다(가장 가까운 선로가 약 1.5 km 밖). 철도를 그리는 코드는 들어 있다.
