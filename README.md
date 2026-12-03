@@ -60,18 +60,18 @@ python3 tools/trace_reference.py <지도 캡처> base.json tools/ref/traced.json
 
 ## 식당 핀 · 길안내
 
-지금의 `hannam-axonometric.html`은 밖에서 손본 지도(`tools/base/hannam-axonometric_v11.html`)에 식당 기능을 덧붙인 것이다.
+지금의 `hannam-axonometric.html`은 밖에서 손본 지도(v11)를 560 m × 440 m로 넓힌 `tools/base/hannam-axonometric_v12_560x440.html`에 식당 기능을 덧붙인 것이다.
 위 "다시 만들기" 절차는 그 이전 판을 만드는 것이라 지금 파일과 같지 않다.
 
 ```sh
 python3 tools/build_graph.py raw/ tools/food/graph.json           # Overture 도로 → 길찾기 그래프 (이미 들어 있음)
-python3 tools/add_food.py tools/base/hannam-axonometric_v11.html hannam-axonometric.html
+python3 tools/add_food.py tools/base/hannam-axonometric_v12_560x440.html hannam-axonometric.html
 ```
 
 - 식당은 `tools/food/places.json`에 있다. 상호와 위치는 네이버 지도 화면 캡처에서 읽었고(`px`는 캡처 화소 좌표),
   종류(`cat`)는 아이콘 모양과 상호로 붙였다. `guess: 1`은 짐작한 것이라 화면에 "추정"으로 나온다.
 - 가게를 더하거나 고치려면 이 파일을 고치고 `add_food.py`를 다시 돌린다. `memo`, `hours`, `menu`, `tel`을 채우면 가게 정보에 나온다.
-- 캡처에 보이는 40곳 가운데 지도 범위(500 m × 350 m) 안에 드는 23곳만 들어간다.
+- 캡처에 보이는 40곳 가운데 지도 범위(560 m × 440 m) 안에 드는 36곳이 들어간다.
 - 길은 도로 중심선 그래프에서 가장 짧은 길을 찾은 것이다. 출발점은 본관 앞 승하차 진입로로 잡았다.
   횡단보도 위치와 건물 출입구는 반영하지 않는다.
 

@@ -192,6 +192,8 @@ function routeTo(pl) {
     else steps.push({ name: pc.name, st: pc.st, len: L, ang, p: pc.pts[0], d: dir(pc.pts, false) });
     pc.pts.forEach((q, i) => { if (i || !pts.length) pts.push(q); }); });
   if (!pts.length) pts.push(A.p, B.p);
+  for (let k = steps.length - 2; k >= 1; k--) if (steps[k].len < 18) { const n = steps[k + 1]; n.len += steps[k].len; n.ang += steps[k].ang; n.p = steps[k].p; steps.splice(k, 1); }   // 교차로 안의 잔걸음은 다음 안내에 합친다
+  for (let k = steps.length - 1; k >= 1; k--) if (steps[k].name === steps[k - 1].name && Math.abs(steps[k].ang) < 45) { steps[k - 1].len += steps[k].len; steps.splice(k, 1); }
   const dE = dir(pts, true), side = dE[0] * (pl.y - B.p[1]) - dE[1] * (pl.x - B.p[0]);
   const len = plen(pts) + B.d;
   return { pts, steps, end: B.p, off: B.d, side: B.d < 3 ? '' : side > 0 ? '왼쪽' : '오른쪽', len, min: Math.max(1, Math.round(len / WALK)) };
