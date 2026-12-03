@@ -474,11 +474,11 @@ function tex(w, h, ifmt, fmt, type, filter) { const t = gl.createTexture(); gl.b
 const tSign = gl.createTexture();
 function paintSign() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 176; const x = c.getContext('2d'), Hh = c.height;
-  x.fillStyle = '#8f3d2e'; x.fillRect(0, 0, 1024, Hh); x.strokeStyle = '#6f2c21'; x.lineWidth = 2;
-  for (let i = 0; i <= 1024; i += 22) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, Hh); x.stroke(); } for (let j = 0; j <= Hh; j += 22) { x.beginPath(); x.moveTo(0, j); x.lineTo(1024, j); x.stroke(); }
-  x.fillStyle = '#7dc242'; x.fillRect(26, 22, 110, Hh - 44); x.fillStyle = '#1b6fc2'; x.fillRect(136, 22, 196, Hh - 44);
-  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 104px "Arial Black","Helvetica Neue",Arial,sans-serif'; x.fillText('SCH', 234, Hh / 2 + 6, 176);
-  x.font = '900 112px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; x.fillStyle = '#fff6ee'; x.fillText('순천향대학교병원', 678, Hh / 2 + 6, 640);
+  x.fillStyle = '#8a5338'; x.fillRect(0, 0, 1024, Hh); x.strokeStyle = '#6a3d28'; x.lineWidth = 3;
+  for (let j = 7; j < Hh; j += 13) { x.beginPath(); x.moveTo(0, j); x.lineTo(1024, j); x.stroke(); }                 // 가로 루버
+  x.fillStyle = '#2459b8'; x.fillRect(0, 0, 268, Hh);                                                                 // 파란 SCH 판
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 112px "Arial Black","Helvetica Neue",Arial,sans-serif'; x.fillText('SCH', 134, Hh / 2 + 6, 216);
+  x.font = '900 118px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; x.fillText('순천향대학교병원', 646, Hh / 2 + 6, 690);
   const im = x.getImageData(0, 0, 1024, Hh), d = im.data;                 // 알파 = 밤에 빛나는 정도(밝은 글자 · 로고)
   for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = hi > 150 ? 255 : 0; }
   gl.bindTexture(gl.TEXTURE_2D, tSign); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);

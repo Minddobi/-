@@ -400,6 +400,14 @@ h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 �
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
 h = h[:end] + '\n<script id="food-data" type="application/json">' + food.replace("</", "<\\/") + "</script>" + h[end:]
 h = rep(h, "if (moved < 5 && e.type === 'pointerup') clickAt(e); };", "if (moved < (e.pointerType === 'mouse' ? 5 : 22) && e.type === 'pointerup') clickAt(e); };")   # 손가락은 누르는 동안 조금 미끄러진다
+# 병원 옥상 간판: 실제 사진처럼 왼쪽 파란 SCH 판 + 갈색 가로 루버 위 흰 글자
+i0 = h.index("  x.fillStyle = '#8f3d2e'; x.fillRect(0, 0, 1024, Hh);"); i1 = h.index("  const im = x.getImageData(0, 0, 1024, Hh)")
+h = h[:i0] + """  x.fillStyle = '#8a5338'; x.fillRect(0, 0, 1024, Hh); x.strokeStyle = '#6a3d28'; x.lineWidth = 3;
+  for (let j = 7; j < Hh; j += 13) { x.beginPath(); x.moveTo(0, j); x.lineTo(1024, j); x.stroke(); }                 // 가로 루버
+  x.fillStyle = '#2459b8'; x.fillRect(0, 0, 268, Hh);                                                                 // 파란 SCH 판
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 112px "Arial Black","Helvetica Neue",Arial,sans-serif'; x.fillText('SCH', 134, Hh / 2 + 6, 216);
+  x.font = '900 118px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; x.fillText('순천향대학교병원', 646, Hh / 2 + 6, 690);
+""" + h[i1:]
 h = rep(h, "  // 방위표: 북쪽 화살표\n", "  foodOverlay(c, ink);\n  // 방위표: 북쪽 화살표\n")
 h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (!foodHover(e)) $('tip').style.display = 'none'; return; const i = pick(")
 h = rep(h, "function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }",
