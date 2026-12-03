@@ -53,12 +53,12 @@ python3 tools/trace_reference.py <지도 캡처> base.json tools/ref/traced.json
 
 ## 식당 핀 · 길안내
 
-지금의 `hannam-axonometric.html`은 밖에서 손본 지도(`tools/base/hannam-axonometric_v8.html`)에 식당 기능을 덧붙인 것이다.
+지금의 `hannam-axonometric.html`은 밖에서 손본 지도(`tools/base/hannam-axonometric_v11.html`)에 식당 기능을 덧붙인 것이다.
 위 "다시 만들기" 절차는 그 이전 판을 만드는 것이라 지금 파일과 같지 않다.
 
 ```sh
 python3 tools/build_graph.py raw/ tools/food/graph.json           # Overture 도로 → 길찾기 그래프 (이미 들어 있음)
-python3 tools/add_food.py tools/base/hannam-axonometric_v8.html hannam-axonometric.html
+python3 tools/add_food.py tools/base/hannam-axonometric_v11.html hannam-axonometric.html
 ```
 
 - 식당은 `tools/food/places.json`에 있다. 상호와 위치는 네이버 지도 화면 캡처에서 읽었고(`px`는 캡처 화소 좌표),
