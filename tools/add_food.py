@@ -41,22 +41,31 @@ food = json.dumps({"cats": CATS, "places": places, "graph": G}, ensure_ascii=Fal
 
 CSS = r'''
 /* ── 메뉴바 · 식당 ── */
-:root{--bar:46px}
+:root{--bar:46px;--route:#1d4ed8}
+body.night{--route:#7aa7ff}
+#time,#hint{display:none!important}
+#fab{position:fixed;right:12px;top:calc(var(--bar) + 52px);z-index:3;display:flex;flex-direction:column;gap:8px;transition:right .3s ease}
+#fab button{width:42px;height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#fab button[aria-pressed=true]{background:var(--route);border-color:var(--route);color:#fff}
+@media (min-width:761px){body.fopen #fab{right:calc(min(370px,94vw) + 12px)}}
+#toast{position:fixed;left:50%;top:calc(var(--bar) + 54px);transform:translateX(-50%);z-index:8;background:var(--ink);color:var(--paper);padding:9px 14px;font-size:12.5px;max-width:min(420px,calc(100vw - 32px));text-align:center}
+#toast[hidden]{display:none}
+#food .num,#cats .num{font-family:inherit;font-variant-numeric:tabular-nums}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--bar);z-index:4;display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--ink);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
-#bar .brand{display:flex;align-items:baseline;gap:8px;padding:0 16px;align-self:center;font-size:17px;font-weight:800;letter-spacing:-.02em}
+#bar .brand{display:flex;gap:8px;padding:0 16px;align-self:stretch;align-items:center;font-size:17px;font-weight:800;letter-spacing:-.02em;border:0;background:transparent;color:var(--ink);cursor:pointer}
+#bar .brand:hover{background:transparent;color:var(--ink)}
 #bar .brand span{font-size:11.5px;font-weight:500;color:var(--mute);letter-spacing:0}
 #tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #tools button[hidden]{display:none}
-#tools #bFood{order:-1;background:var(--accent);color:#fff;font-weight:700;border-left:0;padding:0 18px}
-body.night #tools #bFood{color:#1a1206}
-#tools #bFood:hover,#tools #bFood[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#tools #bFood{order:-1;background:var(--ink);color:var(--paper);font-weight:700;border-left:0;padding:0 18px}
+#tools #bFood:hover,#tools #bFood[aria-pressed=true]{background:var(--route);color:#fff}
 #title{top:calc(var(--bar) + 50px);display:none;z-index:3;max-height:calc(100vh - 260px);overflow:auto;pointer-events:auto}
 #title.open{display:block}
 #list,#food{top:var(--bar)}
-#cats{position:fixed;left:16px;top:calc(var(--bar) + 10px);right:16px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
+#cats{position:fixed;left:0;padding:0 28px 0 16px;top:calc(var(--bar) + 10px);right:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
 #cats::-webkit-scrollbar{display:none}
 #cats button{pointer-events:auto;flex:none;padding:4px 9px 4px 7px;font-size:12px;display:flex;align-items:center;gap:5px}
 #cats button i{width:10px;height:10px;border-radius:50%;display:block;flex:none}
@@ -67,6 +76,7 @@ body.fopen #hint{visibility:hidden}
 @media (max-width:760px){body.fopen #time{visibility:hidden}}
 #food header{padding:14px 16px 10px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #food h2{margin:0;font-size:16px}
+#food.detail h2{font-size:22px;line-height:1.15;letter-spacing:-.02em}
 #food header p{margin:4px 0 0;color:var(--mute);font-size:11.5px}
 #food .sc{overflow:auto;flex:1}
 #food header button{white-space:nowrap;flex:none}
@@ -83,7 +93,6 @@ body.fopen #hint{visibility:hidden}
 #food.detail #fl{display:none}
 #fd .cat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650}
 #fd .cat em{font-style:normal;font-weight:500;color:var(--mute)}
-#fd h3{margin:6px 0 2px;font-size:23px;line-height:1.15;letter-spacing:-.02em}
 #fd .sub{color:var(--mute);font-size:12px;margin:0}
 #fd .go{margin:14px 0 0;padding:10px 12px;border:1px solid var(--ink);display:flex;align-items:baseline;gap:10px}
 #fd .go b{font-size:21px}
@@ -91,14 +100,15 @@ body.fopen #hint{visibility:hidden}
 #fd h4{margin:16px 0 4px;font-size:10.5px;letter-spacing:.14em;color:var(--mute);font-weight:500}
 #fd ol{list-style:none;margin:0;padding:0;counter-reset:s}
 #fd ol li{counter-increment:s;display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline;cursor:pointer}
-#fd ol li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;align-self:center}
+#fd ol li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:var(--route);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;align-self:center}
 #fd ol li.end::before{content:"●";background:var(--ink);color:var(--paper);font-size:8px}
 #fd ol li b{font-weight:650}
 #fd ol li .m{color:var(--mute);font-size:12px}
 #fd dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
 #fd dt{color:var(--mute)}#fd dd{margin:0}
 #fd a.nv{display:block;margin-top:16px;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
-#fd a.nv:hover{background:var(--accent);color:#fff}
+#fd a.nv:hover{background:var(--route);color:#fff}
+#fd .share{width:100%;margin-top:8px}
 #fd .note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
 #qr{position:fixed;inset:0;z-index:9;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
 #qr[hidden]{display:none}
@@ -107,10 +117,10 @@ body.fopen #hint{visibility:hidden}
 #qr svg{display:block;width:100%;height:auto;border:1px solid var(--line)}
 #qr .u{margin:10px 0 14px;font-size:11.5px;word-break:break-all}
 #qr button{width:100%}
-@media (max-width:760px){#bar .brand span{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
+@media (max-width:760px){#bar .brand{font-size:15px;padding:0 12px}#bar .brand span{display:none}#cats button .num{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
 '''
 BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
-<div class="brand">한남동 <span>순천향대학교 서울병원 일대 · 액소노메트릭 지도</span></div>
+<button class="brand" id="bBrand" title="처음 장면 다시 보기">서울병원 근처 밥집 지도 <span>순천향대학교 서울병원, 한남동</span></button>
 <div id="tools">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
 '''
@@ -119,6 +129,8 @@ BAR_CLOSE = '''  <button id="bReplay" hidden>처음 장면</button>
 </div>
 </nav>
 <div id="cats" aria-label="식당 종류"></div>
+<div id="fab"><button id="bLoc" aria-pressed="false" aria-label="내 위치에서 출발" title="내 위치를 지도에 찍고 거기서 가는 길을 보여 준다"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><button id="bSun" aria-pressed="false" aria-label="밤 풍경 보기" title="밤 풍경 / 낮 풍경"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
+<div id="toast" role="status" hidden></div>
 '''
 URL = "https://minddobi.github.io/-/"                     # 지도가 올라가 있는 주소 (GitHub Pages)
 import qrcode
@@ -155,7 +167,8 @@ function cut(e, a, b) {                                   // 길 한 토막: 시
   return a > b ? o.reverse() : o;
 }
 const plen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
-const FSTART = snap(hosp.x[0], hosp.x[1], FG.start);       // 출발: 본관 앞 승하차 진입로
+const HSTART = snap(hosp.x[0], hosp.x[1], FG.start);      // 출발: 본관 앞 승하차 진입로
+let FSTART = HSTART, myLoc = null;
 function routeTo(pl) {
   const A = FSTART, B = snap(pl.x, pl.y), eA = FG.e[A.ei], eB = FG.e[B.ei], w = e => e[3] ? 1.6 : 1, n = FG.n.length;
   const dist = new Array(n).fill(Infinity), prev = new Array(n).fill(null), done = new Array(n).fill(false);
@@ -184,15 +197,17 @@ function routeTo(pl) {
   return { pts, steps, end: B.p, off: B.d, side: B.d < 3 ? '' : side > 0 ? '왼쪽' : '오른쪽', len, min: Math.max(1, Math.round(len / WALK)) };
 }
 const compass = d => { const n = MT.north, a = Math.atan2(d[0] * n[1] - d[1] * n[0], d[0] * n[0] + d[1] * n[1]) / RAD; return ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][((Math.round(a / 45) % 8) + 8) % 8]; };
-const turnWord = a => { const s = a > 0 ? '왼쪽' : '오른쪽', m = Math.abs(a); return m < 25 ? '직진' : m < 60 ? s + ' 길로' : m < 135 ? (a > 0 ? '좌회전' : '우회전') : s + '으로 크게 돌아'; };
+const turnWord = a => { const s = a > 0 ? '왼쪽' : '오른쪽', m = Math.abs(a); return m < 25 ? '직진' : m < 60 ? s + ' 길로 들어서' : m < 135 ? (a > 0 ? '좌회전' : '우회전') : s + '으로 크게 돌아'; };
 const roadName = s => s.st ? '계단' : s.name || '골목길';
 const m10 = v => v < 15 ? Math.max(5, Math.round(v / 5) * 5) : Math.round(v / 10) * 10;
-FP.forEach((p, i) => { p.i = i; p.R = routeTo(p); });
-const FORD = FP.slice().sort((a, b) => a.R.len - b.R.len);
+let FORD = [];
+function reroute() { FP.forEach((p, i) => { p.i = i; p.R = routeTo(p); }); FORD = FP.slice().sort((a, b) => a.R.len - b.R.len); }
+reroute();
+const FMID = [0, 1].map(k => (FP.reduce((s, p) => s + (k ? p.y : p.x), 0) / FP.length + hosp.x[k]) / 2);   // 가게들과 병원 사이
 let fsel = -1, fcat = -1, fhover = -1, fhits = [], pinA = 0;
 const fshown = p => fcat === -1 || p.c === fcat;
 function foodOverlay(c, ink) {
-  const paper = getComputedStyle(document.body).getPropertyValue('--paper').trim(), accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+  const paper = getComputedStyle(document.body).getPropertyValue('--paper').trim(), accent = getComputedStyle(document.body).getPropertyValue('--route').trim();
   const target = intro === null ? 1 : 0; pinA += (target - pinA) * .18; if (Math.abs(target - pinA) > .01) dirty = true; else pinA = target;
   fhits = []; if (pinA < .02) return;
   c.save(); c.globalAlpha = pinA; c.lineJoin = c.lineCap = 'round';
@@ -202,10 +217,12 @@ function foodOverlay(c, ink) {
     const path = () => { c.beginPath(); line.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
     path(); c.strokeStyle = paper; c.lineWidth = 8; c.stroke(); path(); c.strokeStyle = accent; c.lineWidth = 4.5; c.stroke();
     const e = project(R.end[0], yR, -R.end[1]), g = project(p.x, yR, -p.y);
-    c.setLineDash([2, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(g[0], g[1]); c.stroke(); c.setLineDash([]);
+    c.setLineDash([2, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(g[0], g[1]); if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.moveTo(q[0], q[1]); c.lineTo(line[0][0], line[0][1]); } c.stroke(); c.setLineDash([]);
     c.font = '700 10px ' + SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
     R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
   }
+  if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.fillStyle = accent; c.globalAlpha = pinA * .22; c.fill(); c.globalAlpha = pinA; c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); }
+  const quiet = fsel >= 0, small = narrow() && S.scale < 1;      // 길안내 중에는 다른 핀을 흐리게, 휴대폰에서 멀리 볼 때는 이름표를 접는다
   const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
   const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
   const boxes = [], hit = (x, y, w, h) => boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
@@ -214,10 +231,11 @@ function foodOverlay(c, ink) {
   const order = L.slice().sort((u, v) => (v.p.i === fsel) - (u.p.i === fsel) || (v.p.i === fhover) - (u.p.i === fhover) || u.p.R.len - v.p.R.len);
   c.textBaseline = 'middle';
   order.forEach(o => { const big = o.p.i === fsel, st = big ? 30 : 22; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; const w = c.measureText(o.p.n).width + 12, h = big ? 22 : 18;
-    let x = o.a[0] + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover;
+    let x = o.a[0] + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
     if (hit(x, y, w, h)) { if (!hit(o.a[0] - (big ? 16 : 12) - w, y, w, h)) x = o.a[0] - (big ? 16 : 12) - w; else if (!force) return; }
     boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
   L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = big ? 13 : 9.5, col = CATS[p.c][2], x = o.a[0], y = o.a[1];
+    c.globalAlpha = pinA * (quiet && !big && p.i !== fhover ? .32 : 1);
     c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
     c.beginPath(); c.arc(x, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
     if (big || p.i === fhover) { c.beginPath(); c.arc(x, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
@@ -229,7 +247,7 @@ function foodOverlay(c, ink) {
 }
 function foodHit(x, y) { for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; if (Math.hypot(x - h.x, y - h.y) <= h.r || (h.lab && x >= h.lab[0] && x <= h.lab[0] + h.lab[2] && y >= h.lab[1] && y <= h.lab[1] + h.lab[3])) return h.i; } return -1; }
 function foodHover(e) { const i = intro === null ? foodHit(e.clientX, e.clientY) : -1; if (i !== fhover) { fhover = i; dirty = true; } cv.style.cursor = i >= 0 ? 'pointer' : '';
-  if (i < 0) return false; const p = FP[i], tip = $('tip'); tip.innerHTML = `${p.n} · <i>${CATS[p.c][0]}</i> · 걸어서 ${p.R.min}분`; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 240) + 'px'; tip.style.top = e.clientY + 16 + 'px'; return true; }
+  if (i < 0) return false; const p = FP[i], tip = $('tip'); tip.innerHTML = `${p.n} <i>${CATS[p.c][0]}</i> 걸어서 ${p.R.min}분`; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 240) + 'px'; tip.style.top = e.clientY + 16 + 'px'; return true; }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 function foodChips() {
   const cnt = CATS.map((_, k) => FP.filter(p => p.c === k).length);
@@ -241,18 +259,19 @@ function foodList() {
 }
 function foodHead() {
   const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
-  $('fh').textContent = d ? '가는 길 · 가게 정보' : `식당 목록 ${fcat >= 0 ? CATS[fcat][0] + ' ' : ''}${FORD.filter(p => fcat < 0 || p.c === fcat).length}곳`;
-  $('fp').textContent = d ? '순천향대학교 서울병원 본관 앞에서 걸어가는 길' : '병원에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.';
+  const from = myLoc ? '내 위치' : '병원 본관 앞';
+  $('fh').textContent = d ? FP[fsel].n : `식당 ${fcat >= 0 ? CATS[fcat][0] + ' ' : ''}${FORD.filter(p => fcat < 0 || p.c === fcat).length}곳`;
+  $('fp').textContent = d ? CATS[FP[fsel].c][0] + (FP[fsel].g ? ' (추정)' : '') : `${from}에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.`;
 }
 function foodDetail(p) {
   const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
-  const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b> → ${nm}${s.st ? '을 올라' : Math.abs(s.ang) < 25 ? '로 이어서' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
-  const info = [['종류', ct[0] + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], b ? ['건물', `${b.n ? esc(b.n) + ' · ' : ''}${b.f}층${b.e === 1 ? '(추정)' : ''} · 높이 ${b.h.toFixed(1)} m`] : null, p.hours ? ['영업', esc(p.hours)] : null, p.menu ? ['메뉴', esc(p.menu)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
-  $('fd').innerHTML = `<span class="cat"><span class="fpin" style="background:${ct[2]};width:22px;height:22px;font-size:11px">${ct[1]}</span>${ct[0]}${p.g ? ' <em>추정</em>' : ''}</span><h3>${esc(p.n)}</h3>
-<div class="go"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
-<h4>가는 길</h4><ol>${li}<li class="end"><span><b>도착</b> · ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
+  const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
+  const info = [['종류', ct[0] + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], b ? ['건물', `${b.n ? esc(b.n) + ', ' : ''}${b.f}층 건물`] : null, p.hours ? ['영업', esc(p.hours)] : null, p.menu ? ['메뉴', esc(p.menu)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
+  $('fd').innerHTML = `<div class="go" style="margin-top:0"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
+<h4>${myLoc ? '내 위치' : '병원 본관 앞'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
 <h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
-<a class="nv" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.n + ' 한남동')}">네이버 지도에서 메뉴 · 영업시간 · 리뷰 보기 ↗</a>
+<a class="nv" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.n + ' 한남동')}">네이버 지도에서 메뉴, 영업시간, 리뷰 보기</a>
+<button class="share" id="fShare">이 가게 링크 복사</button>
 <p class="note">상호와 위치는 네이버 지도 화면에서 읽었다. 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
 }
 function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
@@ -268,6 +287,7 @@ function foodFit(p) {                                     // 길 전체가 옆 �
 function foodPanel(on) { $('food').classList.toggle('open', on); $('bFood').setAttribute('aria-pressed', on); document.body.classList.toggle('fopen', on); if (on) setList(false); }
 function foodSelect(i, fly) {
   fsel = i; dirty = true; $('food').classList.toggle('detail', i >= 0); foodHead();
+  try { history.replaceState(null, '', i >= 0 ? '#' + encodeURIComponent(FP[i].n) : location.pathname + location.search); } catch (e) {}
   if (i < 0) return; if (sel >= 0) select(-1, false); foodDetail(FP[i]); foodPanel(true); $('food').querySelector('.sc').scrollTop = 0; if (fly) foodFit(FP[i]);
 }
 function foodEsc() { if (fsel >= 0) foodSelect(-1); else foodPanel(false); }
@@ -279,43 +299,66 @@ $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
 const qrShow = on => { $('qr').hidden = !on; if (on) $('qClose').focus(); };
 $('bQR').onclick = () => qrShow(true); $('qClose').onclick = () => qrShow(false); $('qr').addEventListener('click', e => { if (e.target === $('qr')) qrShow(false); });
+$('fd').addEventListener('click', e => { const b = e.target.closest('#fShare'); if (!b) return; const done = () => { b.textContent = '링크를 복사했다'; setTimeout(() => { b.textContent = '이 가게 링크 복사'; }, 1800); };
+  navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(location.href).then(done, () => prompt('이 주소를 복사하세요', location.href)) : prompt('이 주소를 복사하세요', location.href); });
+// 내 위치: 지도 범위 안이면 점을 찍고 거기서 출발하는 길로 바꾼다
+let toastT = 0; const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); };
+function setStart(loc) { myLoc = loc; FSTART = loc ? snap(loc[0], loc[1]) : HSTART; $('bLoc').setAttribute('aria-pressed', !!loc); reroute(); foodList(); foodHead(); if (fsel >= 0) { foodDetail(FP[fsel]); foodFit(FP[fsel]); } dirty = true; }
+$('bLoc').onclick = () => {
+  if (myLoc) { setStart(null); toast('병원 본관 앞에서 출발하는 길로 돌아왔다'); return; }
+  if (!navigator.geolocation) { toast('이 브라우저는 위치를 알려 주지 않는다'); return; }
+  toast('위치를 찾는 중');
+  navigator.geolocation.getCurrentPosition(g => { const e = (g.coords.longitude - MT.lon) * Math.cos(MT.lat * RAD) * 111320, n = (g.coords.latitude - MT.lat) * 110574, x = e * MT.north[1] + n * MT.north[0], y = -e * MT.north[0] + n * MT.north[1];
+    if (Math.abs(x) > hw || Math.abs(y) > hh) { toast('지도 범위(병원 둘레 500 m × 350 m) 밖에 있어서 병원에서 출발하는 길을 보여 준다'); return; }
+    setStart([x, y]); toast('내 위치에서 출발하는 길로 바꿨다'); if (fsel < 0) { tweens = []; tween({ tx: x, tz: -y, scale: Math.max(S.scale, sIso * 1.8) }, 800); } },
+    err => toast(err.code === 1 ? '위치 권한이 꺼져 있다. 브라우저 설정에서 위치를 허용하면 쓸 수 있다' : '위치를 찾지 못했다'), { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+};
+// 낮 / 밤
+let sunA = 0; $('bSun').onclick = () => { const to = minutes > 1080 || minutes < 420 ? NOON : 1260, from = minutes, t0 = performance.now(); cancelAnimationFrame(sunA); $('bSun').setAttribute('aria-pressed', to !== NOON); $('bSun').setAttribute('aria-label', to === NOON ? '밤 풍경 보기' : '낮 풍경 보기');
+  const step = () => { const k = ease((performance.now() - t0) / 1400); setClock(Math.round(lerp(from, to, k) / 5) * 5); if (k < 1) sunA = requestAnimationFrame(step); }; step(); };
+$('bBrand').onclick = e => { e.stopPropagation(); foodSelect(-1); foodPanel(false); setTimeout(startIntro, 0); };
 foodChips(); foodList(); foodHead();
 '''
 INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
-const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 11, NOON = 780;
-const navView = () => ({ yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 190) / 410), tx: 0, tz: 0, plan: 0, ex: 0 });
+const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 6, NOON = 780, SEEN = 'hannam-intro-seen';
+const narrow = () => vw <= 760;
+const navView = () => narrow() ? { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: vw / 300, tx: FMID[0], tz: -FMID[1], plan: 0, ex: 0 }      // 휴대폰: 가게가 모인 곳을 크게
+  : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410), tx: 0, tz: 0, plan: 0, ex: 0 };
+const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
 function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); dirty = shDirty = true; }
-function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); }
+function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); seen(); }
 function introStep(t) {
   const k = clamp(t / INTRO_S, 0, 1), v = navView();
-  S.yaw = NAVV.yaw - 360 * (1 - easeIO(k)); S.pitch = lerp(30, NAVV.pitch, ease((t - INTRO_S * .55) / (INTRO_S * .45))); S.scale = v.scale; S.tx = S.tz = 0; S.plan = S.ex = 0;
+  S.yaw = NAVV.yaw - 360 * (1 - easeIO(k)); S.pitch = lerp(30, NAVV.pitch, ease((t - INTRO_S * .55) / (INTRO_S * .45))); S.scale = v.scale; S.tx = v.tx; S.tz = v.tz; S.plan = S.ex = 0;
   setClock(Math.round(((1080 + 1140 * k) % 1440) / 5) * 5 % 1440);          // 18:00 → 밤 → 13:00
-  shDirty = true; if (k >= 1) { intro = null; S.yaw = NAVV.yaw; setClock(NOON); }
+  shDirty = true; if (k >= 1) { intro = null; S.yaw = NAVV.yaw; setClock(NOON); seen(); }
 }
 '''
 def rep(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a[:70]); return s.replace(a, b)
 h = html
 h = rep(h, "</style>", CSS + "</style>")
+h = re.sub(r"<title>.*?</title>", "<title>서울병원 근처 밥집 지도 — 순천향대학교 서울병원, 한남동</title>", h, count=1)
 h = rep(h, "@media (max-width:760px){#title h1{font-size:22px}#tools{top:auto;bottom:112px;max-width:none;left:12px;right:12px;justify-content:center}}", "@media (max-width:760px){#title h1{font-size:22px}}")
 h = rep(h, '<div id="tools">\n', BAR_OPEN)
 h = rep(h, '  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>\n</div>\n', BAR_CLOSE)
 for b in ("bPlan", "bEx", "bList", "bHome", "bDay"): h = rep(h, f'<button id="{b}" ', f'<button id="{b}" hidden ')
 h = re.sub(r"function startIntro\(\) \{.*?\n(?=function tween\()", lambda _: INTRO, h, count=1, flags=re.S); assert "NAVV" in h
-h = rep(h, "Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();", "Object.assign(S, navView()); else startIntro();")
+h = rep(h, "if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();",
+        "{ let was = false; try { was = !!localStorage.getItem(SEEN); } catch (e) {} const deep = FP.findIndex(p => p.n === decodeURIComponent(location.hash.slice(1)));\n  if (was || deep >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();\n  if (deep >= 0) setTimeout(() => foodSelect(deep, true), 400); }")
 h = rep(h, '<div id="tip"></div>', PANEL + QRBOX + '<div id="tip"></div>')
-h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 병원에서 가는 길, 건물을 누르면 층수와 출처가 나온다</div>")
+h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 걸어가는 길이 나온다</div>")
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
 h = h[:end] + '\n<script id="food-data" type="application/json">' + food.replace("</", "<\\/") + "</script>" + h[end:]
 h = rep(h, "  // 방위표: 북쪽 화살표\n", "  foodOverlay(c, ink);\n  // 방위표: 북쪽 화살표\n")
-h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (foodHover(e)) return; if (intro !== null) return; const i = pick(")
+h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (!foodHover(e)) $('tip').style.display = 'none'; return; const i = pick(")
 h = rep(h, "function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }",
-        "function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); return; } const i = pick(e.clientX, e.clientY); select(i, false); }")
+        "function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); } }")
 h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === 'Escape') { if (!$('qr').hidden) qrShow(false); else if ($('list').classList.contains('open')) setList(false); else foodEsc(); } });")
 h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "function setList(on) { if (on) { foodSelect(-1); foodPanel(false); } $('list').classList.toggle('open', on);")
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
 h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
-h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, startIntro,")
+h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, get myLoc() { return myLoc; }, startIntro,")
 open(out, "w", encoding="utf8").write(h)
 print("places", len(places), "dropped(범위 밖)", dropped, "| no building:", [p["n"] for p in places if p["b"] < 0], "|", os.path.getsize(out) // 1024, "KB")
