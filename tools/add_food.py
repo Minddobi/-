@@ -100,6 +100,13 @@ body.fopen #hint{visibility:hidden}
 #fd a.nv{display:block;margin-top:16px;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
 #fd a.nv:hover{background:var(--accent);color:#fff}
 #fd .note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
+#qr{position:fixed;inset:0;z-index:9;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
+#qr[hidden]{display:none}
+#qr .card{background:var(--paper);border:1px solid var(--ink);padding:20px 22px;width:min(340px,100%);text-align:center}
+#qr h2{margin:0;font-size:18px}#qr p{margin:4px 0 12px;color:var(--mute);font-size:12px}
+#qr svg{display:block;width:100%;height:auto;border:1px solid var(--line)}
+#qr .u{margin:10px 0 14px;font-size:11.5px;word-break:break-all}
+#qr button{width:100%}
 @media (max-width:760px){#bar .brand span{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
 '''
 BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
@@ -108,9 +115,18 @@ BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
 '''
 BAR_CLOSE = '''  <button id="bReplay" hidden>처음 장면</button>
+  <button id="bQR" aria-haspopup="dialog" title="휴대폰으로 이 지도를 여는 QR 코드">QR 보기</button>
 </div>
 </nav>
 <div id="cats" aria-label="식당 종류"></div>
+'''
+URL = "https://minddobi.github.io/-/"                     # 지도가 올라가 있는 주소 (GitHub Pages)
+import qrcode
+_q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0); _q.add_data(URL); _q.make(fit=True); _m = _q.get_matrix(); _n = len(_m)
+QRSVG = f'<svg viewBox="-4 -4 {_n + 8} {_n + 8}" role="img" aria-label="지도 주소 QR 코드" shape-rendering="crispEdges"><rect x="-4" y="-4" width="{_n + 8}" height="{_n + 8}" fill="#fff"/><path fill="#1c1b1f" d="' + "".join(f"M{x} {y}h1v1h-1z" for y, r in enumerate(_m) for x, v in enumerate(r) if v) + '"/></svg>'
+QRBOX = f'''<div id="qr" role="dialog" aria-modal="true" aria-label="QR 코드" hidden>
+  <div class="card"><h2>휴대폰으로 열기</h2><p>카메라로 찍으면 이 지도가 열린다.</p>{QRSVG}<p class="num u">{URL}</p><button id="qClose">닫기</button></div>
+</div>
 '''
 PANEL = '''<aside id="food" aria-label="식당 목록">
   <header>
@@ -261,6 +277,8 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('button');
 $('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (li) foodSelect(+li.dataset.i, true); });
 $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
+const qrShow = on => { $('qr').hidden = !on; if (on) $('qClose').focus(); };
+$('bQR').onclick = () => qrShow(true); $('qClose').onclick = () => qrShow(false); $('qr').addEventListener('click', e => { if (e.target === $('qr')) qrShow(false); });
 foodChips(); foodList(); foodHead();
 '''
 INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
@@ -286,7 +304,7 @@ h = rep(h, '  <button id="bReplay" title="처음 장면 다시 보기">처음 �
 for b in ("bPlan", "bEx", "bList", "bHome", "bDay"): h = rep(h, f'<button id="{b}" ', f'<button id="{b}" hidden ')
 h = re.sub(r"function startIntro\(\) \{.*?\n(?=function tween\()", lambda _: INTRO, h, count=1, flags=re.S); assert "NAVV" in h
 h = rep(h, "Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();", "Object.assign(S, navView()); else startIntro();")
-h = rep(h, '<div id="tip"></div>', PANEL + '<div id="tip"></div>')
+h = rep(h, '<div id="tip"></div>', PANEL + QRBOX + '<div id="tip"></div>')
 h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 병원에서 가는 길, 건물을 누르면 층수와 출처가 나온다</div>")
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
 h = h[:end] + '\n<script id="food-data" type="application/json">' + food.replace("</", "<\\/") + "</script>" + h[end:]
@@ -294,7 +312,7 @@ h = rep(h, "  // 방위표: 북쪽 화살표\n", "  foodOverlay(c, ink);\n  // �
 h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (foodHover(e)) return; if (intro !== null) return; const i = pick(")
 h = rep(h, "function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }",
         "function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); return; } const i = pick(e.clientX, e.clientY); select(i, false); }")
-h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === 'Escape') { if ($('list').classList.contains('open')) setList(false); else foodEsc(); } });")
+h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === 'Escape') { if (!$('qr').hidden) qrShow(false); else if ($('list').classList.contains('open')) setList(false); else foodEsc(); } });")
 h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "function setList(on) { if (on) { foodSelect(-1); foodPanel(false); } $('list').classList.toggle('open', on);")
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
 h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
