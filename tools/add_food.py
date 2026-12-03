@@ -14,12 +14,17 @@ def to_loc(px, py):                                      # trace_reference.py와
     S, cx, cy, rot = P; e, n = (px - cx) / S, (cy - py) / S
     c, s = math.cos(-rot), math.sin(-rot); e, n = e * c - n * s, e * s + n * c
     return e * NY + n * NX, -e * NX + n * NY
+from pyproj import Transformer
+_T = Transformer.from_crs(4326, 5186, always_xy=True); _o = _T.transform(D["meta"]["lon"], D["meta"]["lat"])
+def ll_loc(lat, lon):                                    # 위도 · 경도 → 지도 좌표 (원점은 병원 본관, 북쪽 벡터로 회전)
+    e, n = _T.transform(lon, lat); e, n = e - _o[0], n - _o[1]
+    return e * NY + n * NX, -e * NX + n * NY
 CATS = [["한식", "한", "#c4492a"], ["중식", "중", "#7b3fa0"], ["일식", "일", "#2f6fb5"], ["양식", "양", "#2e8b57"],
         ["분식·패스트푸드", "분", "#c98500"], ["카페·디저트", "카", "#8a5a3b"], ["술집", "술", "#4a4f5c"], ["기타", "기", "#777777"]]
 polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in D["b"]]
 places, dropped = [], []
 for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
-    x, y = to_loc(*p["px"])
+    x, y = ll_loc(p["lat"], p["lon"]) if "lat" in p else to_loc(*p["px"])
     if abs(x - MCX) > HW - 2 or abs(y - MCY) > HH - 2: dropped.append(p["name"]); continue
     pt = Point(x, y); bi = next((i for i, g in enumerate(polys) if g.contains(pt)), -1)
     if bi < 0:                                           # 건물 밖에 찍힌 아이콘은 12 m 안의 가장 가까운 건물 안쪽으로
@@ -30,7 +35,8 @@ for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
     b = D["b"][bi] if bi >= 0 else None
     o = {"n": p["name"], "c": [c[0] for c in CATS].index(p["cat"]), "x": round(x, 1), "y": round(y, 1), "b": bi, "h": round(b["h"] + b["ph"], 1) if b else 0}
     if p.get("guess"): o["g"] = 1
-    for k in ("memo", "hours", "menu", "tel"):
+    if p.get("verified"): o["v"] = 1
+    for k in ("memo", "hours", "menu", "tel", "naver", "google", "kind"):
         if p.get(k): o[k] = p[k]
     places.append(o)
 G = json.load(open(os.path.join(here, "food/graph.json")))
@@ -109,6 +115,10 @@ body.fopen #hint{visibility:hidden}
 #fd a.nv{display:block;margin-top:16px;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
 #fd a.nv:hover{background:var(--route);color:#fff}
 #fd .share{width:100%;margin-top:8px}
+#fd a.nv.g{margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--ink)}
+#fd a.nv.g:hover{background:var(--ink);color:var(--paper)}
+#fl em.ok{font-style:normal;color:var(--route);font-weight:650}
+#fl li:hover em.ok{color:inherit}
 #fd .note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
 #qr{position:fixed;inset:0;z-index:9;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
 #qr[hidden]{display:none}
@@ -257,24 +267,24 @@ function foodChips() {
 }
 function foodList() {
   const L = FORD.filter(p => fcat < 0 || p.c === fcat);
-  $('fl').innerHTML = L.map(p => `<li data-i="${p.i}" tabindex="0"><span class="fpin" style="background:${CATS[p.c][2]}">${CATS[p.c][1]}</span><div><b>${esc(p.n)}</b><small>${CATS[p.c][0]}${p.g ? ' (추정)' : ''}</small></div><div class="d num">${p.R.min}분<small style="display:block">${m10(p.R.len)} m</small></div></li>`).join('');
+  $('fl').innerHTML = L.map(p => `<li data-i="${p.i}" tabindex="0"><span class="fpin" style="background:${CATS[p.c][2]}">${CATS[p.c][1]}</span><div><b>${esc(p.n)}</b><small>${CATS[p.c][0]}${p.kind ? ', ' + esc(p.kind) : ''}${p.g ? ' (추정)' : ''}${p.v ? ' <em class="ok">직접 확인</em>' : ''}</small></div><div class="d num">${p.R.min}분<small style="display:block">${m10(p.R.len)} m</small></div></li>`).join('');
 }
 function foodHead() {
   const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
   const from = myLoc ? '내 위치' : '병원 본관 앞';
   $('fh').textContent = d ? FP[fsel].n : `식당 ${fcat >= 0 ? CATS[fcat][0] + ' ' : ''}${FORD.filter(p => fcat < 0 || p.c === fcat).length}곳`;
-  $('fp').textContent = d ? CATS[FP[fsel].c][0] + (FP[fsel].g ? ' (추정)' : '') : `${from}에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.`;
+  $('fp').textContent = d ? CATS[FP[fsel].c][0] + (FP[fsel].kind ? ', ' + FP[fsel].kind : '') + (FP[fsel].g ? ' (추정)' : '') + (FP[fsel].v ? ' · 직접 확인한 가게' : '') : `${from}에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.`;
 }
 function foodDetail(p) {
   const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
   const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
-  const info = [['종류', ct[0] + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], b ? ['건물', `${b.n ? esc(b.n) + ', ' : ''}${b.f}층 건물`] : null, p.hours ? ['영업', esc(p.hours)] : null, p.menu ? ['메뉴', esc(p.menu)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
+  const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], b ? ['건물', `${b.n ? esc(b.n) + ', ' : ''}${b.f}층 건물`] : null, p.hours ? ['영업', esc(p.hours)] : null, p.menu ? ['메뉴', esc(p.menu)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
   $('fd').innerHTML = `<div class="go" style="margin-top:0"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
 <h4>${myLoc ? '내 위치' : '병원 본관 앞'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
 <h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
-<a class="nv" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.n + ' 한남동')}">네이버 지도에서 메뉴, 영업시간, 리뷰 보기</a>
+<a class="nv" target="_blank" rel="noopener" href="${p.naver ? esc(p.naver) : 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' 한남동')}">네이버 지도에서 메뉴, 영업시간, 리뷰 보기</a>${p.google ? `<a class="nv g" target="_blank" rel="noopener" href="${esc(p.google)}">구글 지도에서 보기</a>` : ''}
 <button class="share" id="fShare">이 가게 링크 복사</button>
-<p class="note">상호와 위치는 네이버 지도 화면에서 읽었다. 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
+<p class="note">${p.v ? '상호와 위치는 지도 링크에서 확인했다.' : '상호와 위치는 네이버 지도 화면에서 읽었다.'} 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
 }
 function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
   const R = p.R, pts = R.pts.concat([[p.x, p.y]]), narrow = vw <= 760, padR = narrow ? 0 : Math.min(370, vw * .94), padB = narrow ? vh * .54 : 0;

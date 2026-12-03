@@ -1,5 +1,5 @@
 {
- "source": "네이버 지도 화면 캡처(사용자 제공)에서 읽은 상호와 아이콘 위치. px는 캡처 화소 좌표, cat은 아이콘 모양과 상호로 붙인 종류(guess=1은 짐작).",
+ "source": "네이버 지도 화면 캡처(사용자 제공)에서 읽은 상호와 아이콘 위치. px는 캡처 화소 좌표, cat은 아이콘 모양과 상호로 붙인 종류(guess=1은 짐작). lat·lon이 있는 가게는 그 좌표를 쓴다(verified=1은 직접 확인한 가게, naver·google은 가게 링크).",
  "places": [
   {
    "name": "콘디토리오븐",
@@ -162,14 +162,20 @@
    "memo": ""
   },
   {
-   "name": "소소막창",
+   "name": "소소막창 본점",
    "cat": "한식",
    "guess": 0,
    "px": [
     507.5,
     379.1
    ],
-   "memo": ""
+   "memo": "",
+   "lat": 37.5332625,
+   "lon": 127.004171875,
+   "verified": 1,
+   "naver": "https://naver.me/xVBx9RZE",
+   "google": "https://maps.app.goo.gl/sjkvMWorxeniySXS7",
+   "kind": "막창구이"
   },
   {
    "name": "와 서울",
