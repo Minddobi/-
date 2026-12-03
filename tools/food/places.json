@@ -46,7 +46,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1406730222",
-   "addr": "서울 용산구 대사관로 73"
+   "addr": "서울 용산구 대사관로 73",
+   "naver": "https://map.naver.com/p/entry/place/31427681"
   },
   {
    "name": "한남북엇국",
@@ -93,7 +94,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/11911367",
-   "addr": "서울 용산구 독서당로 65-7"
+   "addr": "서울 용산구 독서당로 65-7",
+   "naver": "https://map.naver.com/p/entry/place/31139796"
   },
   {
    "name": "부자식당",
@@ -135,7 +137,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1220056514",
-   "addr": "서울 용산구 대사관로24길 13"
+   "addr": "서울 용산구 대사관로24길 13",
+   "naver": "https://map.naver.com/p/entry/place/1976136620"
   },
   {
    "name": "월간돼지국밥",
@@ -149,6 +152,11 @@
      "카카오맵",
      "4.6",
      "후기 26건"
+    ],
+    [
+     "네이버",
+     "",
+     "리뷰 215건"
     ],
     [
      "구글 지도",
@@ -177,7 +185,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1778128999",
-   "addr": "서울 용산구 대사관로24길 27"
+   "addr": "서울 용산구 대사관로24길 27",
+   "naver": "https://map.naver.com/p/entry/place/1600361099"
   },
   {
    "name": "나주옥",
@@ -224,7 +233,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/361215117",
-   "addr": "서울 용산구 대사관로 47"
+   "addr": "서울 용산구 대사관로 47",
+   "naver": "https://map.naver.com/p/entry/place/1896284962"
   },
   {
    "name": "만애옥 한남직영점",
@@ -275,7 +285,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/405269404",
-   "addr": "서울 용산구 대사관로 58"
+   "addr": "서울 용산구 대사관로 58",
+   "naver": "https://map.naver.com/p/entry/place/2023318328"
   },
   {
    "name": "원평갈비",
@@ -317,7 +328,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1823828036",
-   "addr": "서울 용산구 대사관로30길 4"
+   "addr": "서울 용산구 대사관로30길 4",
+   "naver": "https://map.naver.com/p/entry/place/1654873334"
   },
   {
    "name": "거북이김치삼겹살",
@@ -331,6 +343,11 @@
      "카카오맵",
      "4.0",
      "후기 37건"
+    ],
+    [
+     "네이버",
+     "",
+     "리뷰 328건"
     ],
     [
      "구글 지도",
@@ -359,7 +376,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/22549672",
-   "addr": "서울 용산구 대사관로30길 6-6"
+   "addr": "서울 용산구 대사관로30길 6-6",
+   "naver": "https://map.naver.com/p/entry/place/1199698605"
   },
   {
    "name": "밥한끼",
@@ -401,7 +419,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/778385733",
-   "addr": "서울 용산구 독서당로 65-3"
+   "addr": "서울 용산구 독서당로 65-3",
+   "naver": "https://map.naver.com/p/entry/place/1530497257"
   },
   {
    "name": "분지로 사운즈한남점",
@@ -448,7 +467,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/274039658",
-   "addr": "서울 용산구 대사관로 35"
+   "addr": "서울 용산구 대사관로 35",
+   "naver": "https://map.naver.com/p/entry/place/1738316439"
   },
   {
    "name": "교카이젠",
@@ -495,7 +515,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/589454926",
-   "addr": "서울 용산구 독서당로 65-1"
+   "addr": "서울 용산구 독서당로 65-1",
+   "naver": "https://map.naver.com/p/entry/place/2058177484"
   },
   {
    "name": "갓잇 한남점",
@@ -537,7 +558,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/944673739",
-   "addr": "서울 용산구 대사관로 46-1"
+   "addr": "서울 용산구 대사관로 46-1",
+   "naver": "https://map.naver.com/p/entry/place/1266849655"
   },
   {
    "name": "라인드 한남 다이닝",
@@ -584,7 +606,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/334260185",
-   "addr": "서울 용산구 대사관로31길 16"
+   "addr": "서울 용산구 대사관로31길 16",
+   "naver": "https://map.naver.com/p/entry/place/1675790428"
   },
   {
    "name": "문스타파 한남점",
@@ -627,7 +650,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1283929164",
-   "addr": "서울 용산구 대사관로31길 20"
+   "addr": "서울 용산구 대사관로31길 20",
+   "naver": "https://map.naver.com/p/entry/place/1711029286"
   },
   {
    "name": "구구구",
@@ -669,7 +693,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/196741854",
-   "addr": "서울 용산구 대사관로31길 25"
+   "addr": "서울 용산구 대사관로31길 25",
+   "naver": "https://map.naver.com/p/entry/place/1917398068"
   },
   {
    "name": "뚜띠한남",
@@ -716,7 +741,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/762630803",
-   "addr": "서울 용산구 대사관로24길 27"
+   "addr": "서울 용산구 대사관로24길 27",
+   "naver": "https://map.naver.com/p/entry/place/1527903338"
   },
   {
    "name": "버치커피",
@@ -763,7 +789,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1261976623",
-   "addr": "서울 용산구 대사관로34길 26"
+   "addr": "서울 용산구 대사관로34길 26",
+   "naver": "https://map.naver.com/p/entry/place/1706720950"
   },
   {
    "name": "% 아라비카 한남",
@@ -810,7 +837,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/1717051580",
-   "addr": "서울 용산구 대사관로 35"
+   "addr": "서울 용산구 대사관로 35",
+   "naver": "https://map.naver.com/p/entry/place/1978147429"
   },
   {
    "name": "에스프레소코어",
@@ -857,7 +885,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/20222052",
-   "addr": "서울 용산구 대사관로31길 7-6"
+   "addr": "서울 용산구 대사관로31길 7-6",
+   "naver": "https://map.naver.com/p/entry/place/32745044"
   },
   {
    "name": "루마커피하우스",
@@ -899,7 +928,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/2091439364",
-   "addr": "서울 용산구 대사관로31길 25-10"
+   "addr": "서울 용산구 대사관로31길 25-10",
+   "naver": "https://map.naver.com/p/entry/place/2093586997"
   },
   {
    "name": "스타벅스 순천향입구점",
@@ -946,7 +976,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/19700493",
-   "addr": "서울 용산구 대사관로 67"
+   "addr": "서울 용산구 대사관로 67",
+   "naver": "https://map.naver.com/p/entry/place/32408413"
   },
   {
    "name": "팥알로",
@@ -993,7 +1024,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/404118169",
-   "addr": "서울 용산구 독서당로 65-3"
+   "addr": "서울 용산구 독서당로 65-3",
+   "naver": "https://map.naver.com/p/entry/place/1446588781"
   },
   {
    "name": "카페 르상스",
@@ -1040,7 +1072,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/556296151",
-   "addr": "서울 용산구 대사관로 35"
+   "addr": "서울 용산구 대사관로 35",
+   "naver": "https://map.naver.com/p/entry/place/1529139711"
   },
   {
    "name": "차백도 한남오거리점",
@@ -1077,7 +1110,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/2027629989",
-   "addr": "서울 용산구 대사관로 69"
+   "addr": "서울 용산구 대사관로 69",
+   "naver": "https://map.naver.com/p/entry/place/2010950358"
   },
   {
    "name": "온더램프",
@@ -1123,7 +1157,8 @@
     ]
    ],
    "kakao": "https://place.map.kakao.com/22651170",
-   "addr": "서울 용산구 대사관로19길 7"
+   "addr": "서울 용산구 대사관로19길 7",
+   "naver": "https://map.naver.com/p/entry/place/35581489"
   }
  ]
 }
