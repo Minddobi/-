@@ -865,12 +865,18 @@ function foodOverlay(c, ink) {
   c.textBaseline = 'middle';
   order.forEach(o => { const big = o.p.i === fsel, st = big ? 30 : 22; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; const w = c.measureText(o.p.n).width + 12, h = big ? 22 : 18;
     let x = o.hx + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
-    if (hit(x, y, w, h)) { if (!hit(o.hx - (big ? 16 : 12) - w, y, w, h)) x = o.hx - (big ? 16 : 12) - w; else if (!force) return; }
+    if (hit(x, y, w, h) || (big && x + w > vw - 6)) { if (!hit(o.hx - (big ? 16 : 12) - w, y, w, h) || big) x = o.hx - (big ? 16 : 12) - w; else if (!force) return; }
     boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
-  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = big ? 13 : 9.5, col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = still ? 9e9 : performance.now() - fselT, pop = el < 420 ? 1 + .45 * Math.sin(Math.PI * el / 420) * (1 - el / 420) - .5 * Math.max(0, 1 - el / 140) : 1;
+  if (fsel >= 0 && el < 2700) dirty = true;                 // 효과가 도는 동안만 다시 그린다
+  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = (big ? 13 : 9.5) * (big ? pop : 1), col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
     c.globalAlpha = pinA * (quiet && !big && p.i !== fhover ? .32 : 1);
     c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
     c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
+    if (big) { const a0 = c.globalAlpha;                    // 고른 가게: 물결 세 번, 그 뒤에는 옅은 테가 남는다
+      for (let k = 0; k < 3; k++) { const t = (el - k * 500) / 1200; if (t > 0 && t < 1) { c.beginPath(); c.arc(hx, y - st, r + 4 + 30 * t, 0, 7); c.strokeStyle = col; c.lineWidth = 3 * (1 - t) + .5; c.globalAlpha = a0 * (1 - t) * .9; c.stroke(); } }
+      c.globalAlpha = a0 * .28; c.beginPath(); c.arc(hx, y - st, r + 8, 0, 7); c.fillStyle = col; c.fill(); c.globalAlpha = a0;
+      c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = 2.5; c.stroke(); }
     if (big || p.i === fhover) { c.beginPath(); c.arc(hx, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = (big ? '700 13px ' : '700 10.5px ') + SANS; c.fillText(CATS[p.c][1], hx, y - st + .5);
     fhits.push({ i: p.i, x: hx, y: y - st, r: r + 4, lab: o.lab });
@@ -904,14 +910,13 @@ function foodHead() {
 function foodDetail(p) {
   const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
   const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
-  const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], p.rate ? ['평점', p.rate.map(r => `${esc(r[0])} <b class="num">${esc(r[1])}</b>${r[2] ? ` <span style="color:var(--mute)" class="num">(${esc(r[2])})</span>` : ''}`).join('<br>')] : null, p.hours ? ['영업', esc(p.hours)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['한마디', esc(p.memo)] : null].filter(Boolean);
+  const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], p.rate ? ['평점', p.rate.map(r => `${esc(r[0])} <b class="num">${esc(r[1])}</b>${r[2] ? ` <span style="color:var(--mute)" class="num">(${esc(r[2])})</span>` : ''}`).join('<br>')] : null, p.hours ? ['영업', esc(p.hours)] : null, p.tel ? ['전화', esc(p.tel)] : null, null].filter(Boolean);
   const menu = `<h4>메뉴</h4>` + (p.photo || (p.menus && p.menus.length) ? `${p.photo ? `<img class="ph" src="${p.photo}" alt="${esc(p.n)} 음식 사진">` : ''}${p.menus && p.menus.length ? `<ul class="mn">${p.menus.map(m => `<li><span>${esc(m[0])}${m[2] ? `<small>${esc(m[2])}</small>` : ''}</span><b class="num">${esc(m[1] || '')}</b></li>`).join('')}</ul>` : ''}` : `<p class="empty">메뉴와 가격은 준비 중이다.</p>`);
   $('fd').innerHTML = `<div class="go" style="margin-top:0"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
 <h4>${myLoc ? '내 위치' : '병원 본관 앞'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
 <h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
 <a class="nv" target="_blank" rel="noopener" href="${p.naver ? esc(p.naver) : 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' 한남동')}">네이버 지도 보기</a>
-${menu}
-<p class="note">${p.rate ? '위치, 평점, 영업시간, 메뉴는 2026년 12월 카카오맵 · 네이버 · 구글 지도에 올라온 내용이라 바뀌었을 수 있다.' : p.v ? '상호와 위치는 지도 링크에서 확인했다.' : '상호와 위치는 네이버 지도 화면에서 읽었다.'} 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
+${menu}`;
 }
 function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
   const R = p.R, pts = R.pts.concat([[p.x, p.y]]), narrow = vw <= 760, padR = narrow ? 0 : Math.min(370, vw * .94), padB = narrow ? vh * .54 : 0;
@@ -924,8 +929,9 @@ function foodFit(p) {                                     // 길 전체가 옆 �
   to.tx = clamp(x, CX - hw, CX + hw); to.tz = clamp(-y, -CY - hh, -CY + hh); tweens = []; tween(to, 900);
 }
 function foodPanel(on) { $('food').classList.toggle('open', on); $('bFood').setAttribute('aria-pressed', on); document.body.classList.toggle('fopen', on); if (on) setList(false); }
+let fselT = 0;                                            // 고른 시각: 핀이 튀어 오르고 물결이 퍼지는 효과의 기준
 function foodSelect(i, fly) {
-  fsel = i; dirty = true; $('food').classList.toggle('detail', i >= 0); foodHead();
+  if (i >= 0 && i !== fsel) fselT = performance.now(); fsel = i; dirty = true; $('food').classList.toggle('detail', i >= 0); foodHead();
   try { history.replaceState(null, '', i >= 0 ? '#' + encodeURIComponent(FP[i].n) : location.pathname + location.search); } catch (e) {}
   if (i < 0) return; if (sel >= 0) select(-1, false); foodDetail(FP[i]); foodPanel(true); $('food').querySelector('.sc').scrollTop = 0; if (fly) foodFit(FP[i]);
 }
