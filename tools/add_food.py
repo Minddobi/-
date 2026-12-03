@@ -1,0 +1,288 @@
+"""식당 핀 · 목록 · 길안내를 지도 HTML에 붙인다.
+사용: python3 tools/add_food.py tools/base/hannam-axonometric_v8.html hannam-axonometric.html
+입력: tools/food/places.json (네이버 지도 캡처에서 읽은 상호·위치), tools/food/graph.json (build_graph.py), tools/ref/traced.json (캡처 좌표 맞춤)"""
+import sys, os, re, json, math
+from shapely.geometry import Polygon, Point
+from shapely.ops import nearest_points
+here = os.path.dirname(os.path.abspath(__file__))
+src, out = sys.argv[1], sys.argv[2]
+html = open(src, encoding="utf8").read()
+m = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S)
+D = json.loads(m.group(1)); NX, NY = D["meta"]["north"]; HW, HH = D["meta"]["w"] / 2, D["meta"]["h"] / 2
+P = json.load(open(os.path.join(here, "ref/traced.json")))["georef"]
+def to_loc(px, py):                                      # trace_reference.py와 같은 식
+    S, cx, cy, rot = P; e, n = (px - cx) / S, (cy - py) / S
+    c, s = math.cos(-rot), math.sin(-rot); e, n = e * c - n * s, e * s + n * c
+    return e * NY + n * NX, -e * NX + n * NY
+CATS = [["한식", "한", "#c4492a"], ["중식", "중", "#7b3fa0"], ["일식", "일", "#2f6fb5"], ["양식", "양", "#2e8b57"],
+        ["분식·패스트푸드", "분", "#c98500"], ["카페·디저트", "카", "#8a5a3b"], ["술집", "술", "#4a4f5c"], ["기타", "기", "#777777"]]
+polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in D["b"]]
+places, dropped = [], []
+for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
+    x, y = to_loc(*p["px"])
+    if abs(x) > HW - 2 or abs(y) > HH - 2: dropped.append(p["name"]); continue
+    pt = Point(x, y); bi = next((i for i, g in enumerate(polys) if g.contains(pt)), -1)
+    if bi < 0:                                           # 건물 밖에 찍힌 아이콘은 12 m 안의 가장 가까운 건물 안쪽으로
+        d, i = min((g.distance(pt), i) for i, g in enumerate(polys))
+        if d < 12:
+            q = nearest_points(polys[i], pt)[0]; c = polys[i].representative_point(); l = math.hypot(c.x - q.x, c.y - q.y) or 1
+            x, y, bi = q.x + (c.x - q.x) / l * 1.5, q.y + (c.y - q.y) / l * 1.5, i
+    b = D["b"][bi] if bi >= 0 else None
+    o = {"n": p["name"], "c": [c[0] for c in CATS].index(p["cat"]), "x": round(x, 1), "y": round(y, 1), "b": bi, "h": round(b["h"] + b["ph"], 1) if b else 0}
+    if p.get("guess"): o["g"] = 1
+    for k in ("memo", "hours", "menu", "tel"):
+        if p.get(k): o[k] = p[k]
+    places.append(o)
+G = json.load(open(os.path.join(here, "food/graph.json")))
+def dist0(c): return min(math.hypot(c[i], c[i + 1]) for i in range(0, len(c), 2))
+start = min((i for i, e in enumerate(G["e"]) if G["names"][e[2]] == ""), key=lambda i: dist0(G["e"][i][4]))   # 본관 앞 승하차 진입로
+G["names"].append("병원 진입로"); G["e"][start][2] = len(G["names"]) - 1; G["start"] = start
+food = json.dumps({"cats": CATS, "places": places, "graph": G}, ensure_ascii=False, separators=(",", ":"))
+
+CSS = r'''
+/* ── 메뉴바 · 식당 ── */
+:root{--bar:46px}
+#bar{position:fixed;left:0;right:0;top:0;height:var(--bar);z-index:4;display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--ink);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+#bar .brand{display:flex;align-items:baseline;gap:8px;padding:0 16px;align-self:center;font-size:17px;font-weight:800;letter-spacing:-.02em}
+#bar .brand span{font-size:11.5px;font-weight:500;color:var(--mute);letter-spacing:0}
+#tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
+#tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
+#tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#tools #bFood{order:-1;background:var(--accent);color:#fff;font-weight:700;border-left:0;padding:0 18px}
+body.night #tools #bFood{color:#1a1206}
+#tools #bFood:hover,#tools #bFood[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#title{top:calc(var(--bar) + 50px);display:none;z-index:3;max-height:calc(100vh - 260px);overflow:auto;pointer-events:auto}
+#title.open{display:block}
+#list,#food{top:var(--bar)}
+#cats{position:fixed;left:16px;top:calc(var(--bar) + 10px);right:16px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
+#cats::-webkit-scrollbar{display:none}
+#cats button{pointer-events:auto;flex:none;padding:4px 9px 4px 7px;font-size:12px;display:flex;align-items:center;gap:5px}
+#cats button i{width:10px;height:10px;border-radius:50%;display:block;flex:none}
+#cats button .num{opacity:.6;font-size:11px}
+#food{position:fixed;right:0;bottom:0;width:min(370px,94vw);background:color-mix(in srgb,var(--paper) 97%,transparent);border-left:1px solid var(--ink);transform:translateX(102%);transition:transform .3s ease;display:flex;flex-direction:column;z-index:5}
+#food.open{transform:none}
+body.fopen #hint{visibility:hidden}
+@media (max-width:760px){body.fopen #time{visibility:hidden}}
+#food header{padding:14px 16px 10px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#food h2{margin:0;font-size:16px}
+#food header p{margin:4px 0 0;color:var(--mute);font-size:11.5px}
+#food .sc{overflow:auto;flex:1}
+#food header button{white-space:nowrap;flex:none}
+#fl{list-style:none;margin:0;padding:0}
+#fl li{display:flex;gap:11px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+#fl li:hover,#fl li:focus-visible{background:var(--ink);color:var(--paper);outline:0}
+#fl li:hover small,#fl li:focus-visible small{color:inherit;opacity:.75}
+#fl b{display:block;font-size:14px;font-weight:650}
+#fl small{color:var(--mute);font-size:11.5px}
+#fl .d{margin-left:auto;text-align:right;white-space:nowrap;font-size:12px}
+.fpin{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+#fd{padding:16px;display:none}
+#food.detail #fd{display:block}
+#food.detail #fl{display:none}
+#fd .cat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650}
+#fd .cat em{font-style:normal;font-weight:500;color:var(--mute)}
+#fd h3{margin:6px 0 2px;font-size:23px;line-height:1.15;letter-spacing:-.02em}
+#fd .sub{color:var(--mute);font-size:12px;margin:0}
+#fd .go{margin:14px 0 0;padding:10px 12px;border:1px solid var(--ink);display:flex;align-items:baseline;gap:10px}
+#fd .go b{font-size:21px}
+#fd .go span{color:var(--mute)}
+#fd h4{margin:16px 0 4px;font-size:10.5px;letter-spacing:.14em;color:var(--mute);font-weight:500}
+#fd ol{list-style:none;margin:0;padding:0;counter-reset:s}
+#fd ol li{counter-increment:s;display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline;cursor:pointer}
+#fd ol li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;align-self:center}
+#fd ol li.end::before{content:"●";background:var(--ink);color:var(--paper);font-size:8px}
+#fd ol li b{font-weight:650}
+#fd ol li .m{color:var(--mute);font-size:12px}
+#fd dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+#fd dt{color:var(--mute)}#fd dd{margin:0}
+#fd a.nv{display:block;margin-top:16px;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
+#fd a.nv:hover{background:var(--accent);color:#fff}
+#fd .note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
+@media (max-width:760px){#bar .brand span{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
+'''
+BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
+<div class="brand">한남동 <span>순천향대학교 서울병원 일대 · 액소노메트릭 지도</span></div>
+<div id="tools">
+  <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
+'''
+BAR_CLOSE = '''  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>
+  <button id="bInfo" aria-pressed="false" title="자료 출처와 만든 방법">지도 정보</button>
+</div>
+</nav>
+<div id="cats" aria-label="식당 종류"></div>
+'''
+PANEL = '''<aside id="food" aria-label="식당 목록">
+  <header>
+    <div><h2 id="fh"></h2><p id="fp"></p></div>
+    <div style="display:flex;gap:6px"><button id="fBack" hidden>← 목록</button><button id="fClose" aria-label="닫기">닫기</button></div>
+  </header>
+  <div class="sc"><ul id="fl"></ul><div id="fd"></div></div>
+</aside>
+'''
+JS = r'''
+/* ───────────── 8. 식당: 핀 · 목록 · 길안내 ───────────── */
+const FD = JSON.parse($('food-data').textContent), FG = FD.graph, FP = FD.places, CATS = FD.cats;
+const SANS = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', WALK = 67;   // 걷는 속도 m/분 (시속 4 km)
+FG.e.forEach(e => { let s = 0; const c = e[4]; for (let i = 2; i < c.length; i += 2) s += Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]); e.L = s; });
+function snap(x, y, only) {                               // 가장 가까운 길 위의 점
+  let best = null;
+  FG.e.forEach((e, ei) => { if (only != null && ei !== only) return; const c = e[4]; let acc = 0;
+    for (let i = 0; i + 3 < c.length; i += 2) { const ax = c[i], ay = c[i + 1], dx = c[i + 2] - ax, dy = c[i + 3] - ay, l2 = dx * dx + dy * dy, l = Math.sqrt(l2), t = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0, px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+      if (!best || d < best.d) best = { d, ei, at: acc + l * t, p: [px, py] }; acc += l; } });
+  return best;
+}
+function cut(e, a, b) {                                   // 길 한 토막: 시작에서 a m 지점부터 b m 지점까지
+  const c = e[4], lo = Math.min(a, b), hi = Math.max(a, b), o = []; let acc = 0;
+  for (let i = 0; i + 3 < c.length; i += 2) { const l = Math.hypot(c[i + 2] - c[i], c[i + 3] - c[i + 1]), s0 = acc; acc += l; if (!l || acc < lo || s0 > hi) continue;
+    const at = t => [c[i] + (c[i + 2] - c[i]) * t, c[i + 1] + (c[i + 3] - c[i + 1]) * t]; if (!o.length) o.push(at(clamp((lo - s0) / l, 0, 1))); o.push(at(clamp((hi - s0) / l, 0, 1))); }
+  return a > b ? o.reverse() : o;
+}
+const plen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+const FSTART = snap(hosp.x[0], hosp.x[1], FG.start);       // 출발: 본관 앞 승하차 진입로
+function routeTo(pl) {
+  const A = FSTART, B = snap(pl.x, pl.y), eA = FG.e[A.ei], eB = FG.e[B.ei], w = e => e[3] ? 1.6 : 1, n = FG.n.length;
+  const dist = new Array(n).fill(Infinity), prev = new Array(n).fill(null), done = new Array(n).fill(false);
+  dist[eA[0]] = A.at * w(eA); prev[eA[0]] = [-1, 0]; if ((eA.L - A.at) * w(eA) < dist[eA[1]]) { dist[eA[1]] = (eA.L - A.at) * w(eA); prev[eA[1]] = [-1, eA.L]; }
+  for (;;) { let u = -1; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0) break; done[u] = true;
+    FG.e.forEach((e, ei) => { const v = e[0] === u ? e[1] : e[1] === u ? e[0] : -1; if (v < 0 || done[v]) return; const d = dist[u] + e.L * w(e); if (d < dist[v]) { dist[v] = d; prev[v] = [u, ei]; } }); }
+  const c0 = dist[eB[0]] + B.at * w(eB), c1 = dist[eB[1]] + (eB.L - B.at) * w(eB), pieces = [];
+  const piece = (e, a, b) => { const pts = cut(e, a, b); if (pts.length > 1 && plen(pts) > 1) pieces.push({ name: FG.names[e[2]], st: e[3], pts }); };
+  if (A.ei === B.ei && Math.abs(A.at - B.at) * w(eA) <= Math.min(c0, c1)) piece(eA, A.at, B.at);
+  else { let v = c0 <= c1 ? eB[0] : eB[1]; const chain = [], endAt = v === eB[0] ? 0 : eB.L;
+    while (prev[v][0] >= 0) { chain.push([prev[v][0], prev[v][1]]); v = prev[v][0]; }
+    piece(eA, A.at, prev[v][1]); chain.reverse().forEach(([u, ei]) => { const e = FG.e[ei]; e[0] === u ? piece(e, 0, e.L) : piece(e, e.L, 0); }); piece(eB, endAt, B.at); }
+  // 안내 문장: 길 이름이 바뀌거나 크게 꺾이는 곳에서 끊는다
+  const dir = (pts, end) => { const s = end ? -1 : 1, i = end ? pts.length - 1 : 0; let j = i, acc = 0; while (pts[j + s] && acc < 9) { acc += Math.hypot(pts[j + s][0] - pts[j][0], pts[j + s][1] - pts[j][1]); j += s; }
+    const a = end ? pts[j] : pts[i], b = end ? pts[i] : pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const steps = [], pts = [];
+  pieces.forEach((pc, k) => { const L = plen(pc.pts); let ang = 0;
+    if (k) { const d0 = dir(pieces[k - 1].pts, true), d1 = dir(pc.pts, false); ang = Math.atan2(d0[0] * d1[1] - d0[1] * d1[0], d0[0] * d1[0] + d0[1] * d1[1]) / RAD; }
+    const last = steps[steps.length - 1];
+    if (last && last.name === pc.name && last.st === pc.st && Math.abs(ang) < 45) last.len += L;
+    else steps.push({ name: pc.name, st: pc.st, len: L, ang, p: pc.pts[0], d: dir(pc.pts, false) });
+    pc.pts.forEach((q, i) => { if (i || !pts.length) pts.push(q); }); });
+  if (!pts.length) pts.push(A.p, B.p);
+  const dE = dir(pts, true), side = dE[0] * (pl.y - B.p[1]) - dE[1] * (pl.x - B.p[0]);
+  const len = plen(pts) + B.d;
+  return { pts, steps, end: B.p, off: B.d, side: B.d < 3 ? '' : side > 0 ? '왼쪽' : '오른쪽', len, min: Math.max(1, Math.round(len / WALK)) };
+}
+const compass = d => { const n = MT.north, a = Math.atan2(d[0] * n[1] - d[1] * n[0], d[0] * n[0] + d[1] * n[1]) / RAD; return ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][((Math.round(a / 45) % 8) + 8) % 8]; };
+const turnWord = a => { const s = a > 0 ? '왼쪽' : '오른쪽', m = Math.abs(a); return m < 25 ? '직진' : m < 60 ? s + ' 길로' : m < 135 ? (a > 0 ? '좌회전' : '우회전') : s + '으로 크게 돌아'; };
+const roadName = s => s.st ? '계단' : s.name || '골목길';
+const m10 = v => v < 15 ? Math.max(5, Math.round(v / 5) * 5) : Math.round(v / 10) * 10;
+FP.forEach((p, i) => { p.i = i; p.R = routeTo(p); });
+const FORD = FP.slice().sort((a, b) => a.R.len - b.R.len);
+let fsel = -1, fcat = -1, fhover = -1, fhits = [], pinA = 0;
+const fshown = p => fcat === -1 || p.c === fcat;
+function foodOverlay(c, ink) {
+  const paper = getComputedStyle(document.body).getPropertyValue('--paper').trim(), accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+  const target = intro === null ? 1 : 0; pinA += (target - pinA) * .18; if (Math.abs(target - pinA) > .01) dirty = true; else pinA = target;
+  fhits = []; if (pinA < .02) return;
+  c.save(); c.globalAlpha = pinA; c.lineJoin = c.lineCap = 'round';
+  const yR = .4 + S.ex * GAP[1], top = p => (p.b < 0 ? S.ex * GAP[1] : p.h + S.ex * GAP[3]);
+  if (fsel >= 0) {                                        // 길
+    const p = FP[fsel], R = p.R, line = R.pts.map(q => project(q[0], yR, -q[1]));
+    const path = () => { c.beginPath(); line.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
+    path(); c.strokeStyle = paper; c.lineWidth = 8; c.stroke(); path(); c.strokeStyle = accent; c.lineWidth = 4.5; c.stroke();
+    const e = project(R.end[0], yR, -R.end[1]), g = project(p.x, yR, -p.y);
+    c.setLineDash([2, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(g[0], g[1]); c.stroke(); c.setLineDash([]);
+    c.font = '700 10px ' + SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
+    R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
+  }
+  const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
+  const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
+  const boxes = [], hit = (x, y, w, h) => boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
+  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.a[0] - 11, o.a[1] - (big ? 46 : 36), 22, big ? 46 : 36]); });
+  // 이름표: 고른 집 → 가리킨 집 → 병원에서 가까운 순으로, 겹치지 않는 것만
+  const order = L.slice().sort((u, v) => (v.p.i === fsel) - (u.p.i === fsel) || (v.p.i === fhover) - (u.p.i === fhover) || u.p.R.len - v.p.R.len);
+  c.textBaseline = 'middle';
+  order.forEach(o => { const big = o.p.i === fsel, st = big ? 30 : 22; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; const w = c.measureText(o.p.n).width + 12, h = big ? 22 : 18;
+    let x = o.a[0] + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover;
+    if (hit(x, y, w, h)) { if (!hit(o.a[0] - (big ? 16 : 12) - w, y, w, h)) x = o.a[0] - (big ? 16 : 12) - w; else if (!force) return; }
+    boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
+  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = big ? 13 : 9.5, col = CATS[p.c][2], x = o.a[0], y = o.a[1];
+    c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
+    c.beginPath(); c.arc(x, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
+    if (big || p.i === fhover) { c.beginPath(); c.arc(x, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = (big ? '700 13px ' : '700 10.5px ') + SANS; c.fillText(CATS[p.c][1], x, y - st + .5);
+    fhits.push({ i: p.i, x, y: y - st, r: r + 4, lab: o.lab });
+    if (o.lab) { const [bx, by, bw, bh] = o.lab; c.fillStyle = big ? ink : paper; c.fillRect(bx, by, bw, bh); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
+      c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; c.fillText(p.n, bx + 6, by + bh / 2 + .5); } });
+  c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
+}
+function foodHit(x, y) { for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; if (Math.hypot(x - h.x, y - h.y) <= h.r || (h.lab && x >= h.lab[0] && x <= h.lab[0] + h.lab[2] && y >= h.lab[1] && y <= h.lab[1] + h.lab[3])) return h.i; } return -1; }
+function foodHover(e) { const i = intro === null ? foodHit(e.clientX, e.clientY) : -1; if (i !== fhover) { fhover = i; dirty = true; } cv.style.cursor = i >= 0 ? 'pointer' : '';
+  if (i < 0) return false; const p = FP[i], tip = $('tip'); tip.innerHTML = `${p.n} · <i>${CATS[p.c][0]}</i> · 걸어서 ${p.R.min}분`; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 240) + 'px'; tip.style.top = e.clientY + 16 + 'px'; return true; }
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+function foodChips() {
+  const cnt = CATS.map((_, k) => FP.filter(p => p.c === k).length);
+  $('cats').innerHTML = `<button data-c="-1" aria-pressed="${fcat === -1}">전체 <span class="num">${FP.length}</span></button>` + CATS.map((ct, k) => cnt[k] ? `<button data-c="${k}" aria-pressed="${fcat === k}"><i style="background:${ct[2]}"></i>${ct[0]} <span class="num">${cnt[k]}</span></button>` : '').join('') + `<button data-c="-2" aria-pressed="${fcat === -2}" title="지도에서 핀을 감춘다">핀 끄기</button>`;
+}
+function foodList() {
+  const L = FORD.filter(p => fcat < 0 || p.c === fcat);
+  $('fl').innerHTML = L.map(p => `<li data-i="${p.i}" tabindex="0"><span class="fpin" style="background:${CATS[p.c][2]}">${CATS[p.c][1]}</span><div><b>${esc(p.n)}</b><small>${CATS[p.c][0]}${p.g ? ' (추정)' : ''}</small></div><div class="d num">${p.R.min}분<small style="display:block">${m10(p.R.len)} m</small></div></li>`).join('');
+}
+function foodHead() {
+  const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
+  $('fh').textContent = d ? '가는 길 · 가게 정보' : `식당 목록 ${fcat >= 0 ? CATS[fcat][0] + ' ' : ''}${FORD.filter(p => fcat < 0 || p.c === fcat).length}곳`;
+  $('fp').textContent = d ? '순천향대학교 서울병원 본관 앞에서 걸어가는 길' : '병원에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.';
+}
+function foodDetail(p) {
+  const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
+  const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b> → ${nm}${s.st ? '을 올라' : Math.abs(s.ang) < 25 ? '로 이어서' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
+  const info = [['종류', ct[0] + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], b ? ['건물', `${b.n ? esc(b.n) + ' · ' : ''}${b.f}층${b.e === 1 ? '(추정)' : ''} · 높이 ${b.h.toFixed(1)} m`] : null, p.hours ? ['영업', esc(p.hours)] : null, p.menu ? ['메뉴', esc(p.menu)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
+  $('fd').innerHTML = `<span class="cat"><span class="fpin" style="background:${ct[2]};width:22px;height:22px;font-size:11px">${ct[1]}</span>${ct[0]}${p.g ? ' <em>추정</em>' : ''}</span><h3>${esc(p.n)}</h3>
+<div class="go"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
+<h4>가는 길</h4><ol>${li}<li class="end"><span><b>도착</b> · ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
+<h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+<a class="nv" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.n + ' 한남동')}">네이버 지도에서 메뉴 · 영업시간 · 리뷰 보기 ↗</a>
+<p class="note">상호와 위치는 네이버 지도 화면에서 읽었다. 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
+}
+function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
+  const R = p.R, pts = R.pts.concat([[p.x, p.y]]), narrow = vw <= 760, padR = narrow ? 0 : Math.min(370, vw * .94), padB = narrow ? vh * .54 : 0;
+  const to = { yaw: S.yaw, pitch: S.plan > .5 ? ISO : S.pitch, plan: 0 }, keep = { ...S }; Object.assign(S, to); const B = basis(); Object.assign(S, keep);
+  let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; pts.forEach(q => { const a = B.r[0] * q[0] - B.r[2] * q[1], b = B.u[0] * q[0] - B.u[2] * q[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
+  const fw = Math.max(vw - padR - (narrow ? 70 : 150), 160), fh = Math.max(vh - padB - (narrow ? 170 : 290), 120);
+  to.scale = clamp(Math.min(fw / Math.max(a1 - a0, 30), fh / Math.max(b1 - b0, 30)), sIso * (narrow ? .5 : .9), sIso * 3.2);
+  const ca = (a0 + a1) / 2 + padR / 2 / to.scale, cb = (b0 + b1) / 2 - (padB / 2 - (narrow ? 50 : 30)) / to.scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];   // 화면 가운데가 볼 지면 점
+  const x = (ca * -B.u[2] - -B.r[2] * cb) / det, y = (B.r[0] * cb - ca * B.u[0]) / det;
+  to.tx = clamp(x, -hw, hw); to.tz = clamp(-y, -hh, hh); tweens = []; tween(to, 900);
+}
+function foodPanel(on) { $('food').classList.toggle('open', on); $('bFood').setAttribute('aria-pressed', on); document.body.classList.toggle('fopen', on); if (on) setList(false); }
+function foodSelect(i, fly) {
+  fsel = i; dirty = true; $('food').classList.toggle('detail', i >= 0); foodHead();
+  if (i < 0) return; if (sel >= 0) select(-1, false); foodDetail(FP[i]); foodPanel(true); $('food').querySelector('.sc').scrollTop = 0; if (fly) foodFit(FP[i]);
+}
+function foodEsc() { if (fsel >= 0) foodSelect(-1); else foodPanel(false); }
+$('bFood').onclick = () => { const on = !$('food').classList.contains('open'); if (!on) foodSelect(-1); foodPanel(on); };
+$('fClose').onclick = () => { foodSelect(-1); foodPanel(false); }; $('fBack').onclick = () => foodSelect(-1);
+$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fcat = +b.dataset.c; if (fsel >= 0 && !fshown(FP[fsel])) foodSelect(-1); foodChips(); foodList(); foodHead(); dirty = true; });
+$('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (li) foodSelect(+li.dataset.i, true); });
+$('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
+$('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
+$('bInfo').onclick = () => { const on = !$('title').classList.contains('open'); $('title').classList.toggle('open', on); $('bInfo').setAttribute('aria-pressed', on); };
+foodChips(); foodList(); foodHead();
+'''
+def rep(s, a, b, n=1):
+    assert s.count(a) == n, (s.count(a), a[:70]); return s.replace(a, b)
+h = html
+h = rep(h, "</style>", CSS + "</style>")
+h = rep(h, "@media (max-width:760px){#title h1{font-size:22px}#tools{top:auto;bottom:112px;max-width:none;left:12px;right:12px;justify-content:center}}", "@media (max-width:760px){#title h1{font-size:22px}}")
+h = rep(h, '<div id="tools">\n', BAR_OPEN)
+h = rep(h, '  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>\n</div>\n', BAR_CLOSE)
+h = rep(h, '<div id="tip"></div>', PANEL + '<div id="tip"></div>')
+h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 병원에서 가는 길, 건물을 누르면 층수와 출처가 나온다</div>")
+end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
+h = h[:end] + '\n<script id="food-data" type="application/json">' + food.replace("</", "<\\/") + "</script>" + h[end:]
+h = rep(h, "  // 방위표: 북쪽 화살표\n", "  foodOverlay(c, ink);\n  // 방위표: 북쪽 화살표\n")
+h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (foodHover(e)) return; if (intro !== null) return; const i = pick(")
+h = rep(h, "function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }",
+        "function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); return; } const i = pick(e.clientX, e.clientY); select(i, false); }")
+h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === 'Escape') { if ($('list').classList.contains('open')) setList(false); else foodEsc(); } });")
+h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "function setList(on) { if (on) { foodSelect(-1); foodPanel(false); } $('list').classList.toggle('open', on);")
+h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
+h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
+h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, startIntro,")
+open(out, "w", encoding="utf8").write(h)
+print("places", len(places), "dropped(범위 밖)", dropped, "| no building:", [p["n"] for p in places if p["b"] < 0], "|", os.path.getsize(out) // 1024, "KB")
