@@ -322,17 +322,19 @@ $('bBrand').onclick = e => { e.stopPropagation(); foodSelect(-1); foodPanel(fals
 foodChips(); foodList(); foodHead();
 '''
 INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
-const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 6, NOON = 780, SEEN = 'hannam-intro-seen';
+const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 8, ZIN = 3.6, NOON = 780, SEEN = 'hannam-intro-seen';
 const narrow = () => vw <= 760;
 const navView = () => narrow() ? { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: vw / 300, tx: FMID[0], tz: -FMID[1], plan: 0, ex: 0 }      // 휴대폰: 가게가 모인 곳을 크게
   : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410) * Math.min(1, 500 / W, 350 / H * 1.05), tx: CX, tz: -CY, plan: 0, ex: 0 };
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
-function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); dirty = shDirty = true; }
+function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); introStep(0); dirty = shDirty = true; }
 function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); seen(); }
 function introStep(t) {
   const k = clamp(t / INTRO_S, 0, 1), v = navView();
-  S.yaw = NAVV.yaw - 360 * (1 - easeIO(k)); S.pitch = lerp(30, NAVV.pitch, ease((t - INTRO_S * .55) / (INTRO_S * .45))); S.scale = v.scale; S.tx = v.tx; S.tz = v.tz; S.plan = S.ex = 0;
+  const zi = ease(k / .22), zo = easeIO((k - .2) / .8);      // 병원으로 다가갔다가(줌인) 돌면서 물러난다(줌아웃)
+  S.yaw = NAVV.yaw - 360 * (1 - easeIO((k - .12) / .88)); S.pitch = lerp(30, NAVV.pitch, ease((k - .5) / .5));
+  S.scale = v.scale * Math.pow(ZIN, lerp(.72, 1, zi) * (1 - zo)); S.tx = lerp(hosp.x[0], v.tx, zo); S.tz = lerp(-hosp.x[1], v.tz, zo); S.plan = S.ex = 0;
   setClock(Math.round(((1080 + 1140 * k) % 1440) / 5) * 5 % 1440);          // 18:00 → 밤 → 13:00
   shDirty = true; if (k >= 1) { intro = null; S.yaw = NAVV.yaw; setClock(NOON); seen(); }
 }
