@@ -318,8 +318,16 @@ const scSync=(function(){const R=document.getElementById('scRoot');if(!R)return(
  for(let y=Y0;y<YB;y+=SH){const paper=y>=YP,l=paper?PX0:X0,w=paper?PW:WID;
   const el=document.createElement('div');el.className='sc-img sc-st';
   el.style.cssText=`left:${l}px;top:${y-Y0}px;width:${w}px;height:${SH+1}px;background-position:${-l}px ${-y}px`;
-  const sh=document.createElement('i');el.appendChild(sh);clip.appendChild(el);st.push({y,el,sh})}
+  const sh=document.createElement('i');if(paper){sh.style.left=(1281-l)+'px';sh.style.right=(l+w-1581)+'px'}else sh.style.display='none';el.appendChild(sh);clip.appendChild(el);st.push({y,el,sh})}
  const rsh=document.createElement('div');rsh.className='sc-rsh';clip.appendChild(rsh);
+ /* 두루마리 조각: 원본에서 두루마리 모양만 오려 쓴다. 둘레 종이까지 네모로 잘라 쓰면 바탕과 결이 달라 말려 올라갈 때 네모난 자국이 남는다 */
+ function sprite(){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.lineJoin='round';x.lineCap='round';
+  const soft=P=>{x.fillStyle='#000';x.fill(P);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=4;x.stroke(P)};
+  const rc=(a,b,w,h)=>{const P=new Path2D();P.rect(a,b,w,h);soft(P)},el=(a,b,rx,ry)=>{const P=new Path2D();P.ellipse(a,b,rx,ry,0,0,7);soft(P)};
+  rc(1279,112,304,690);rc(1280,95,299,37);rc(1282,784,298,37);
+  el(1269,114,13,16);el(1590,114,13,16);el(1271,801,12,15);el(1591,801,12,15);el(1432,53,11,11);
+  x.strokeStyle='#000';x.lineWidth=9;x.beginPath();x.moveTo(1426,50);x.lineTo(1301,96);x.moveTo(1438,50);x.lineTo(1559,96);x.stroke();
+  x.globalCompositeOperation='source-in';x.drawImage(img,0,0,W,H);return c.toDataURL('image/png')}
 
  /* 바탕 만들기: 두루마리 뒤는 지도만 있는 그림의 빈 종이로, 산 자리는 빈 종이를 이어 붙여 비우고, 강은 남긴다 */
  const ya=new Float32Array(W).fill(-1),yb=new Float32Array(W).fill(-1),fmask=document.createElement('canvas');fmask.width=FW;fmask.height=FH;
@@ -416,7 +424,7 @@ const scSync=(function(){const R=document.getElementById('scRoot');if(!R)return(
  function start(){unzoom();cancelAnimationFrame(raf);run=true;skip=false;artDone=false;t0=performance.now();raf=requestAnimationFrame(frame)}
  function rest(){unzoom();skip=false;artDone=false;t0=performance.now();frame(t0)}
  rest();
- Promise.all([img.decode(),blank.decode()]).then(()=>{const s=document.createElement('style');s.textContent='#sCover .sc-img{background-image:url('+img.src+')}';document.head.appendChild(s);
+ Promise.all([img.decode(),blank.decode()]).then(()=>{const s=document.createElement('style');s.textContent='#sCover .sc-img{background-image:url('+sprite()+')}';document.head.appendChild(s);
   buildPlate();ready=true;if(S[cur].id==='sCover')start();else rest()}).catch(()=>{});
  window.scOut=function(cb){if(!run||!ready)return false;if(outT0<0){outT0=performance.now();outCb=cb}return true};
  return function(){const on=S[cur].id==="sCover";
