@@ -721,7 +721,7 @@ cv.addEventListener('pointermove', e => {
   else { const g = groundDelta(dx, -dy); S.tx -= g[0]; S.tz -= g[1]; S.tx = clamp(S.tx, CX - hw, CX + hw); S.tz = clamp(S.tz, -CY - hh, -CY + hh); }   // 이동
   dirty = true; $('tip').style.display = 'none';
 });
-const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove('drag'); if (moved < 5 && e.type === 'pointerup') clickAt(e); };
+const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove('drag'); if (moved < (e.pointerType === 'mouse' ? 5 : 22) && e.type === 'pointerup') clickAt(e); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 window.addEventListener('wheel', e => {
   if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.target.closest && e.target.closest('#list,#food')) return;
@@ -746,7 +746,7 @@ function pick(cxp, cyp) {
 const describe = b => `${b.n ? b.n + ' · ' : ''}${b.f}층${b.e === 1 ? ' <i>추정</i>' : b.e === 2 ? ' <i>높이에서 환산</i>' : b.e === 3 ? ' <i>사진 보고 고침</i>' : b.e === 4 ? ' <i>건축물대장</i>' : b.e === 5 ? ' <i>브이월드 3D 높이 실측</i>' : ''} · ${b.h.toFixed(1)} m · ${b.a.toLocaleString()} ㎡${b.v && b.v.j ? ' · ' + b.v.j : ''}${b.cs ? ' · 외벽색 거리뷰' : b.w ? ' · 외벽색 추정' : ''}`;
 function hover(e) { if (!foodHover(e)) $('tip').style.display = 'none'; return; const i = pick(e.clientX, e.clientY), tip = $('tip');
   if (i < 0) { tip.style.display = 'none'; return; } tip.innerHTML = describe(D.b[i]); tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 260) + 'px'; tip.style.top = e.clientY + 16 + 'px'; }
-function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); } }
+function clickAt(e) { const f = foodHit(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 18); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); } }
 function select(i, fly) { sel = i; dirty = true;
   document.querySelectorAll('#rows tr.sel').forEach(t => t.classList.remove('sel'));
   if (i < 0) return; const b = D.b[i];
@@ -868,7 +868,12 @@ function foodOverlay(c, ink) {
       c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; c.fillText(p.n, bx + 6, by + bh / 2 + .5); } });
   c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
 }
-function foodHit(x, y) { for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; if (Math.hypot(x - h.x, y - h.y) <= h.r || (h.lab && x >= h.lab[0] && x <= h.lab[0] + h.lab[2] && y >= h.lab[1] && y <= h.lab[1] + h.lab[3])) return h.i; } return -1; }
+function foodHit(x, y, slop = 0) {                         // slop: 손가락으로 누를 때 넉넉하게 잡는 여유 (px). 여럿이 걸리면 가장 가까운 핀
+  let best = -1, bd = 1e9;
+  for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; let d = Math.hypot(x - h.x, y - h.y) - h.r;
+    if (h.lab) { const dx = Math.max(h.lab[0] - x, 0, x - h.lab[0] - h.lab[2]), dy = Math.max(h.lab[1] - y, 0, y - h.lab[1] - h.lab[3]); d = Math.min(d, Math.hypot(dx, dy)); }
+    if (d <= slop && d < bd) { bd = d; best = h.i; } }
+  return best; }
 function foodHover(e) { const i = intro === null ? foodHit(e.clientX, e.clientY) : -1; if (i !== fhover) { fhover = i; dirty = true; } cv.style.cursor = i >= 0 ? 'pointer' : '';
   if (i < 0) return false; const p = FP[i], tip = $('tip'); tip.innerHTML = `${p.n} <i>${CATS[p.c][0]}</i> 걸어서 ${p.R.min}분`; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 240) + 'px'; tip.style.top = e.clientY + 16 + 'px'; return true; }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

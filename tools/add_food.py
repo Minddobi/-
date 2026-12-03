@@ -268,7 +268,12 @@ function foodOverlay(c, ink) {
       c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; c.fillText(p.n, bx + 6, by + bh / 2 + .5); } });
   c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
 }
-function foodHit(x, y) { for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; if (Math.hypot(x - h.x, y - h.y) <= h.r || (h.lab && x >= h.lab[0] && x <= h.lab[0] + h.lab[2] && y >= h.lab[1] && y <= h.lab[1] + h.lab[3])) return h.i; } return -1; }
+function foodHit(x, y, slop = 0) {                         // slop: 손가락으로 누를 때 넉넉하게 잡는 여유 (px). 여럿이 걸리면 가장 가까운 핀
+  let best = -1, bd = 1e9;
+  for (let k = fhits.length - 1; k >= 0; k--) { const h = fhits[k]; let d = Math.hypot(x - h.x, y - h.y) - h.r;
+    if (h.lab) { const dx = Math.max(h.lab[0] - x, 0, x - h.lab[0] - h.lab[2]), dy = Math.max(h.lab[1] - y, 0, y - h.lab[1] - h.lab[3]); d = Math.min(d, Math.hypot(dx, dy)); }
+    if (d <= slop && d < bd) { bd = d; best = h.i; } }
+  return best; }
 function foodHover(e) { const i = intro === null ? foodHit(e.clientX, e.clientY) : -1; if (i !== fhover) { fhover = i; dirty = true; } cv.style.cursor = i >= 0 ? 'pointer' : '';
   if (i < 0) return false; const p = FP[i], tip = $('tip'); tip.innerHTML = `${p.n} <i>${CATS[p.c][0]}</i> 걸어서 ${p.R.min}분`; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, vw - 240) + 'px'; tip.style.top = e.clientY + 16 + 'px'; return true; }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -378,10 +383,11 @@ h = rep(h, '<div id="tip"></div>', PANEL + QRBOX + '<div id="tip"></div>')
 h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 걸어가는 길이 나온다</div>")
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
 h = h[:end] + '\n<script id="food-data" type="application/json">' + food.replace("</", "<\\/") + "</script>" + h[end:]
+h = rep(h, "if (moved < 5 && e.type === 'pointerup') clickAt(e); };", "if (moved < (e.pointerType === 'mouse' ? 5 : 22) && e.type === 'pointerup') clickAt(e); };")   # 손가락은 누르는 동안 조금 미끄러진다
 h = rep(h, "  // 방위표: 북쪽 화살표\n", "  foodOverlay(c, ink);\n  // 방위표: 북쪽 화살표\n")
 h = rep(h, "function hover(e) { if (intro !== null) return; const i = pick(", "function hover(e) { if (!foodHover(e)) $('tip').style.display = 'none'; return; const i = pick(")
 h = rep(h, "function clickAt(e) { const i = pick(e.clientX, e.clientY); select(i, false); }",
-        "function clickAt(e) { const f = foodHit(e.clientX, e.clientY); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); } }")
+        "function clickAt(e) { const f = foodHit(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 18); if (f >= 0) { $('tip').style.display = 'none'; foodSelect(f, true); } }")
 h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === 'Escape') { if (!$('qr').hidden) qrShow(false); else if ($('list').classList.contains('open')) setList(false); else foodEsc(); } });")
 h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "function setList(on) { if (on) { foodSelect(-1); foodPanel(false); } $('list').classList.toggle('open', on);")
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
