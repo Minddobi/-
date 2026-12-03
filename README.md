@@ -85,5 +85,6 @@ python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -25
 ```
 
 - `tools/base/hannam-axonometric_v12_560x440.html`: 560 m × 440 m(오른쪽 +60 m, 아래쪽 +90 m). v11 건물 318동은 그대로, 옛 가장자리에서 잘려 있던 11동은 온전한 윤곽으로 바꿨고, 149동을 새로 붙였다.
-- 새로 붙인 건물은 자료에 `"new": 1`이 있고 벽·지붕색이 없어 희게 보인다. 층수는 모두 추정이다.
+- 새로 붙인 건물은 자료에 `"new": 1`이 있다. 벽·지붕색은 실제 색이 아니라 가까운 다듬은 건물 8동 가운데 하나의 색을 입힌 추정이고, 층수도 추정이다.
+- 잘려 있던 11동 가운데 5동은 옛 건물과 겹쳐서 다듬어 둔 층수·색을 물려받았다(`"new": 2`).
 - 이 파일을 다듬은 뒤 식당 기능을 붙일 때는 길 그래프도 같은 범위로 다시 만든다: `HANNAM_RECT="-250,-265,310,175" python3 tools/build_graph.py raw/ tools/food/graph.json`
