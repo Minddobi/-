@@ -245,25 +245,28 @@ function foodOverlay(c, ink) {
     R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
   }
   if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.fillStyle = accent; c.globalAlpha = pinA * .22; c.fill(); c.globalAlpha = pinA; c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); }
-  const quiet = fsel >= 0, small = narrow() && S.scale < 1;      // 길안내 중에는 다른 핀을 흐리게, 휴대폰에서 멀리 볼 때는 이름표를 접는다
+  const quiet = fsel >= 0, small = narrow() && S.scale < .55;      // 길안내 중에는 다른 핀을 흐리게, 휴대폰에서 멀리 볼 때는 이름표를 접는다
   const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
   const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
+  L.forEach(o => { o.hx = o.a[0]; });                      // 같은 건물에 있는 가게는 핀 머리가 겹치므로 옆으로 벌린다
+  for (let it = 0; it < 6; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], dy = Math.abs(u.a[1] - v.a[1]), dx = v.hx - u.hx, need = 25;
+    if (dy < 20 && Math.abs(dx) < need) { const m = (need - Math.abs(dx)) / 2 + .01, sg = dx > 0 || (dx === 0 && u.p.i < v.p.i) ? 1 : -1; u.hx -= sg * m; v.hx += sg * m; } }
   const boxes = [], hit = (x, y, w, h) => boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
-  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.a[0] - 11, o.a[1] - (big ? 46 : 36), 22, big ? 46 : 36]); });
+  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.hx - 11, o.a[1] - (big ? 46 : 36), 22, big ? 46 : 36]); });
   // 이름표: 고른 집 → 가리킨 집 → 병원에서 가까운 순으로, 겹치지 않는 것만
   const order = L.slice().sort((u, v) => (v.p.i === fsel) - (u.p.i === fsel) || (v.p.i === fhover) - (u.p.i === fhover) || u.p.R.len - v.p.R.len);
   c.textBaseline = 'middle';
   order.forEach(o => { const big = o.p.i === fsel, st = big ? 30 : 22; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; const w = c.measureText(o.p.n).width + 12, h = big ? 22 : 18;
-    let x = o.a[0] + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
-    if (hit(x, y, w, h)) { if (!hit(o.a[0] - (big ? 16 : 12) - w, y, w, h)) x = o.a[0] - (big ? 16 : 12) - w; else if (!force) return; }
+    let x = o.hx + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
+    if (hit(x, y, w, h)) { if (!hit(o.hx - (big ? 16 : 12) - w, y, w, h)) x = o.hx - (big ? 16 : 12) - w; else if (!force) return; }
     boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
-  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = big ? 13 : 9.5, col = CATS[p.c][2], x = o.a[0], y = o.a[1];
+  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = big ? 13 : 9.5, col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
     c.globalAlpha = pinA * (quiet && !big && p.i !== fhover ? .32 : 1);
-    c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
-    c.beginPath(); c.arc(x, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
-    if (big || p.i === fhover) { c.beginPath(); c.arc(x, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = (big ? '700 13px ' : '700 10.5px ') + SANS; c.fillText(CATS[p.c][1], x, y - st + .5);
-    fhits.push({ i: p.i, x, y: y - st, r: r + 4, lab: o.lab });
+    c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
+    c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
+    if (big || p.i === fhover) { c.beginPath(); c.arc(hx, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = (big ? '700 13px ' : '700 10.5px ') + SANS; c.fillText(CATS[p.c][1], hx, y - st + .5);
+    fhits.push({ i: p.i, x: hx, y: y - st, r: r + 4, lab: o.lab });
     if (o.lab) { const [bx, by, bw, bh] = o.lab; c.fillStyle = big ? ink : paper; c.fillRect(bx, by, bw, bh); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
       c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; c.fillText(p.n, bx + 6, by + bh / 2 + .5); } });
   c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
@@ -351,7 +354,14 @@ foodChips(); foodList(); foodHead();
 INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
 const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 8, ZIN = 3.6, NOON = 780, SEEN = 'hannam-intro-seen';
 const narrow = () => vw <= 760;
-const navView = () => narrow() ? { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: vw / 300, tx: FMID[0], tz: -FMID[1], plan: 0, ex: 0 }      // 휴대폰: 가게가 모인 곳을 크게
+function fitAll() {                                        // 병원과 모든 가게가 메뉴바 · 분류 줄 아래에 다 들어오는 자리
+  const keep = { ...S }; Object.assign(S, { yaw: NAVV.yaw, pitch: NAVV.pitch, plan: 0 }); const B = basis(); Object.assign(S, keep);
+  const pts = FP.map(p => [p.x, p.y]).concat([[hosp.x[0], hosp.x[1]], [0, 0]]);
+  let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; pts.forEach(q => { const a = B.r[0] * q[0] - B.r[2] * q[1], b = B.u[0] * q[0] - B.u[2] * q[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
+  const top = 130, bot = 90, side = 46, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
+  const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + (top - bot) / 2 / scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];
+  return { yaw: NAVV.yaw, pitch: NAVV.pitch, scale, tx: (ca * -B.u[2] - -B.r[2] * cb) / det, tz: -(B.r[0] * cb - ca * B.u[0]) / det, plan: 0, ex: 0 }; }
+const navView = () => narrow() ? fitAll()
   : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410) * Math.min(1, 500 / W, 350 / H * 1.05), tx: CX, tz: -CY, plan: 0, ex: 0 };
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
