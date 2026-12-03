@@ -49,6 +49,7 @@ CSS = r'''
 #tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#tools button[hidden]{display:none}
 #tools #bFood{order:-1;background:var(--accent);color:#fff;font-weight:700;border-left:0;padding:0 18px}
 body.night #tools #bFood{color:#1a1206}
 #tools #bFood:hover,#tools #bFood[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -106,8 +107,7 @@ BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
 <div id="tools">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
 '''
-BAR_CLOSE = '''  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>
-  <button id="bInfo" aria-pressed="false" title="자료 출처와 만든 방법">지도 정보</button>
+BAR_CLOSE = '''  <button id="bReplay" hidden>처음 장면</button>
 </div>
 </nav>
 <div id="cats" aria-label="식당 종류"></div>
@@ -261,8 +261,20 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('button');
 $('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (li) foodSelect(+li.dataset.i, true); });
 $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
-$('bInfo').onclick = () => { const on = !$('title').classList.contains('open'); $('title').classList.toggle('open', on); $('bInfo').setAttribute('aria-pressed', on); };
 foodChips(); foodList(); foodHead();
+'''
+INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
+const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 11, NOON = 780;
+const navView = () => ({ yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 190) / 410), tx: 0, tz: 0, plan: 0, ex: 0 });
+function setClock(m) { minutes = m; $('t').value = m; setSun(); }
+function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); dirty = shDirty = true; }
+function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); }
+function introStep(t) {
+  const k = clamp(t / INTRO_S, 0, 1), v = navView();
+  S.yaw = NAVV.yaw - 360 * (1 - easeIO(k)); S.pitch = lerp(30, NAVV.pitch, ease((t - INTRO_S * .55) / (INTRO_S * .45))); S.scale = v.scale; S.tx = S.tz = 0; S.plan = S.ex = 0;
+  setClock(Math.round(((1080 + 1140 * k) % 1440) / 5) * 5 % 1440);          // 18:00 → 밤 → 13:00
+  shDirty = true; if (k >= 1) { intro = null; S.yaw = NAVV.yaw; setClock(NOON); }
+}
 '''
 def rep(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a[:70]); return s.replace(a, b)
@@ -271,6 +283,9 @@ h = rep(h, "</style>", CSS + "</style>")
 h = rep(h, "@media (max-width:760px){#title h1{font-size:22px}#tools{top:auto;bottom:112px;max-width:none;left:12px;right:12px;justify-content:center}}", "@media (max-width:760px){#title h1{font-size:22px}}")
 h = rep(h, '<div id="tools">\n', BAR_OPEN)
 h = rep(h, '  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>\n</div>\n', BAR_CLOSE)
+for b in ("bPlan", "bEx", "bList", "bHome", "bDay"): h = rep(h, f'<button id="{b}" ', f'<button id="{b}" hidden ')
+h = re.sub(r"function startIntro\(\) \{.*?\n(?=function tween\()", lambda _: INTRO, h, count=1, flags=re.S); assert "NAVV" in h
+h = rep(h, "Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();", "Object.assign(S, navView()); else startIntro();")
 h = rep(h, '<div id="tip"></div>', PANEL + '<div id="tip"></div>')
 h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 병원에서 가는 길, 건물을 누르면 층수와 출처가 나온다</div>")
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")

@@ -69,6 +69,7 @@ tbody tr:hover small,tbody tr.sel small{color:inherit;opacity:.7}
 #tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#tools button[hidden]{display:none}
 #tools #bFood{order:-1;background:var(--accent);color:#fff;font-weight:700;border-left:0;padding:0 18px}
 body.night #tools #bFood{color:#1a1206}
 #tools #bFood:hover,#tools #bFood[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -136,13 +137,12 @@ body.fopen #hint{visibility:hidden}
 <div class="brand">한남동 <span>순천향대학교 서울병원 일대 · 액소노메트릭 지도</span></div>
 <div id="tools">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
-  <button id="bPlan" aria-pressed="false" title="건물만 검게 칠한 평면도">도면 보기</button>
-  <button id="bEx" aria-pressed="false" title="지반·도로·건물·지붕·옥상 시설을 위로 띄움">분해 보기</button>
-  <button id="bList" aria-pressed="false">추정 건물 목록</button>
-  <button id="bHome" title="지금 보고 있는 방향·기울기·확대·위치를 기본 방향으로 저장한다. Shift를 누른 채 누르면 처음 값으로 되돌린다.">이 방향 저장</button>
-  <button id="bDay" aria-pressed="false" title="00시부터 24시까지 해와 그림자, 불빛이 바뀌는 모습을 이어서 보기">하루 보기</button>
-  <button id="bReplay" title="처음 장면 다시 보기">처음 장면</button>
-  <button id="bInfo" aria-pressed="false" title="자료 출처와 만든 방법">지도 정보</button>
+  <button id="bPlan" hidden aria-pressed="false" title="건물만 검게 칠한 평면도">도면 보기</button>
+  <button id="bEx" hidden aria-pressed="false" title="지반·도로·건물·지붕·옥상 시설을 위로 띄움">분해 보기</button>
+  <button id="bList" hidden aria-pressed="false">추정 건물 목록</button>
+  <button id="bHome" hidden title="지금 보고 있는 방향·기울기·확대·위치를 기본 방향으로 저장한다. Shift를 누른 채 누르면 처음 값으로 되돌린다.">이 방향 저장</button>
+  <button id="bDay" hidden aria-pressed="false" title="00시부터 24시까지 해와 그림자, 불빛이 바뀌는 모습을 이어서 보기">하루 보기</button>
+  <button id="bReplay" hidden>처음 장면</button>
 </div>
 </nav>
 <div id="cats" aria-label="식당 종류"></div>
@@ -616,13 +616,17 @@ function overlay() {
 
 /* ───────────── 5. 움직임: 처음 장면 · 단추 ───────────── */
 let intro = null, tweens = [];
-function startIntro() { tweens = []; sel = -1; Object.assign(S, { yaw: 0, pitch: 90, scale: sPlan, tx: 0, tz: 0, plan: 1, ex: 0 }); intro = performance.now(); syncButtons(); dirty = shDirty = true; }
-function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw % 360) + 360) % 360; syncButtons(); }
-function introStep(t) {       // 도면 → 기울이기 → 한 바퀴 → 분해 → 복귀
-  const a = ease((t - 1.3) / 3.0), c = easeIO((t - 5.0) / 9.5), d = ease((t - 15.0) / 2.4) - ease((t - 19.4) / 2.4);
-  S.pitch = lerp(90, HOME.pitch, a); S.yaw = lerp(0, HOME.yaw, a) + 360 * c; S.tx = lerp(0, HOME.tx, a); S.tz = lerp(0, HOME.tz, a); S.plan = 1 - ease((t - 1.9) / 2.0);
-  S.scale = lerp(lerp(sPlan, homeScale(), a), Math.min(sEx, homeScale()), d); S.ex = d;
-  shDirty = true; if (t > 22) { intro = null; S.yaw = HOME.yaw; S.ex = 0; syncButtons(); }
+// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까지 하루가 흐르는 동안 한 바퀴 돌고, 길이 잘 보이는 방향에 멈춘다. 그다음 핀이 나온다.
+const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 11, NOON = 780;
+const navView = () => ({ yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 190) / 410), tx: 0, tz: 0, plan: 0, ex: 0 });
+function setClock(m) { minutes = m; $('t').value = m; setSun(); }
+function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); dirty = shDirty = true; }
+function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); }
+function introStep(t) {
+  const k = clamp(t / INTRO_S, 0, 1), v = navView();
+  S.yaw = NAVV.yaw - 360 * (1 - easeIO(k)); S.pitch = lerp(30, NAVV.pitch, ease((t - INTRO_S * .55) / (INTRO_S * .45))); S.scale = v.scale; S.tx = S.tz = 0; S.plan = S.ex = 0;
+  setClock(Math.round(((1080 + 1140 * k) % 1440) / 5) * 5 % 1440);          // 18:00 → 밤 → 13:00
+  shDirty = true; if (k >= 1) { intro = null; S.yaw = NAVV.yaw; setClock(NOON); }
 }
 function tween(to, dur = 900) { const from = {}; for (const k in to) from[k] = S[k]; tweens.push({ from, to, t0: performance.now(), dur }); dirty = true; }
 function syncButtons() { $('bPlan').setAttribute('aria-pressed', S.plan > .5); $('bEx').setAttribute('aria-pressed', S.ex > .5); }
@@ -868,10 +872,9 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('button');
 $('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (li) foodSelect(+li.dataset.i, true); });
 $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
-$('bInfo').onclick = () => { const on = !$('title').classList.contains('open'); $('title').classList.toggle('open', on); $('bInfo').setAttribute('aria-pressed', on); };
 foodChips(); foodList(); foodHead();
 rows(); window.addEventListener('resize', resize); resize(); daySummary(); setSun();
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();
 syncButtons(); requestAnimationFrame(frame);
 window.__map = { S, D, FP, foodSelect, startIntro, stopIntro, redraw: () => { dirty = shDirty = true; }, get intro() { return intro; } };
 </script>
