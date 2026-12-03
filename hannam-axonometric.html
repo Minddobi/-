@@ -931,8 +931,8 @@ let sunA = 0; $('bSun').onclick = () => { const to = minutes > 1080 || minutes <
 $('bBrand').onclick = e => { e.stopPropagation(); foodSelect(-1); foodPanel(false); setTimeout(startIntro, 0); };
 foodChips(); foodList(); foodHead();
 rows(); window.addEventListener('resize', resize); resize(); daySummary(); setSun();
-{ let was = false; try { was = !!localStorage.getItem(SEEN); } catch (e) {} const deep = FP.findIndex(p => p.n === decodeURIComponent(location.hash.slice(1)));
-  if (was || deep >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();
+{ const deep = FP.findIndex(p => p.n === decodeURIComponent(location.hash.slice(1)));
+  if (deep >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();
   if (deep >= 0) setTimeout(() => foodSelect(deep, true), 400); }
 syncButtons(); requestAnimationFrame(frame);
 window.__map = { S, D, FP, foodSelect, get myLoc() { return myLoc; }, startIntro, stopIntro, redraw: () => { dirty = shDirty = true; }, get intro() { return intro; } };

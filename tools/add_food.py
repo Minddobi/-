@@ -349,7 +349,7 @@ h = rep(h, '  <button id="bReplay" title="처음 장면 다시 보기">처음 �
 for b in ("bPlan", "bEx", "bList", "bHome", "bDay"): h = rep(h, f'<button id="{b}" ', f'<button id="{b}" hidden ')
 h = re.sub(r"function startIntro\(\) \{.*?\n(?=function tween\()", lambda _: INTRO, h, count=1, flags=re.S); assert "NAVV" in h
 h = rep(h, "if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, { yaw: HOME.yaw, pitch: HOME.pitch, scale: homeScale(), tx: HOME.tx, tz: HOME.tz, plan: 0 }); else startIntro();",
-        "{ let was = false; try { was = !!localStorage.getItem(SEEN); } catch (e) {} const deep = FP.findIndex(p => p.n === decodeURIComponent(location.hash.slice(1)));\n  if (was || deep >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();\n  if (deep >= 0) setTimeout(() => foodSelect(deep, true), 400); }")
+        "{ const deep = FP.findIndex(p => p.n === decodeURIComponent(location.hash.slice(1)));\n  if (deep >= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(S, navView()); else startIntro();\n  if (deep >= 0) setTimeout(() => foodSelect(deep, true), 400); }")
 h = rep(h, '<div id="tip"></div>', PANEL + QRBOX + '<div id="tip"></div>')
 h = rep(h, "건물을 누르면 층수와 출처가 나온다</div>", "핀을 누르면 걸어가는 길이 나온다</div>")
 end = h.index("</script>", h.index('<script id="data"')) + len("</script>")
