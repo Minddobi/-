@@ -2,7 +2,7 @@
  "source": "2026-12 카카오맵 검색(위치·후기·영업시간·메뉴), 네이버 검색(리뷰), 구글 지도(평점)에서 읽음",
  "places": [
   {
-   "name": "한남동감자탕 본점",
+   "name": "한남동 감자탕 본점",
    "cat": "한식",
    "kind": "감자탕",
    "lat": 37.53336109,
@@ -50,7 +50,7 @@
    "naver": "https://map.naver.com/p/entry/place/31427681"
   },
   {
-   "name": "한남북엇국",
+   "name": "한남 북엇국",
    "cat": "한식",
    "kind": "북엇국",
    "lat": 37.53393401,
@@ -141,7 +141,7 @@
    "naver": "https://map.naver.com/p/entry/place/1976136620"
   },
   {
-   "name": "월간돼지국밥",
+   "name": "월간국밥",
    "cat": "한식",
    "kind": "돼지국밥",
    "lat": 37.53252139,
@@ -237,7 +237,7 @@
    "naver": "https://map.naver.com/p/entry/place/1896284962"
   },
   {
-   "name": "만애옥 한남직영점",
+   "name": "만애옥 용산 한남직영점",
    "cat": "한식",
    "kind": "생선구이 정식",
    "lat": 37.53326115,
@@ -332,7 +332,7 @@
    "naver": "https://map.naver.com/p/entry/place/1654873334"
   },
   {
-   "name": "거북이김치삼겹살",
+   "name": "언양생고기",
    "cat": "한식",
    "kind": "김치삼겹살, 불고기",
    "lat": 37.53300794,
@@ -471,7 +471,7 @@
    "naver": "https://map.naver.com/p/entry/place/1738316439"
   },
   {
-   "name": "교카이젠",
+   "name": "교카이젠 한남",
    "cat": "일식",
    "kind": "돈카츠",
    "lat": 37.53383222,
@@ -562,7 +562,7 @@
    "naver": "https://map.naver.com/p/entry/place/1266849655"
   },
   {
-   "name": "라인드 한남 다이닝",
+   "name": "라인드한남 & 루프탑",
    "cat": "양식",
    "kind": "이탈리안",
    "lat": 37.533999,
@@ -793,7 +793,7 @@
    "naver": "https://map.naver.com/p/entry/place/1706720950"
   },
   {
-   "name": "% 아라비카 한남",
+   "name": "% 아라비카 매거진 B 한남점",
    "cat": "카페·디저트",
    "kind": "커피",
    "lat": 37.53376848,
@@ -841,7 +841,7 @@
    "naver": "https://map.naver.com/p/entry/place/1978147429"
   },
   {
-   "name": "에스프레소코어",
+   "name": "ESPRESSO CORE",
    "cat": "카페·디저트",
    "kind": "에스프레소",
    "lat": 37.53395307,
