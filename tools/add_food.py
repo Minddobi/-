@@ -1,6 +1,6 @@
 """식당 핀 · 목록 · 길안내를 지도 HTML에 붙인다.
 사용: python3 tools/add_food.py tools/base/hannam-axonometric_v8.html hannam-axonometric.html
-입력: tools/food/places.json (네이버 지도 캡처에서 읽은 상호·위치), tools/food/graph.json (build_graph.py), tools/ref/traced.json (캡처 좌표 맞춤)"""
+입력: tools/food/places.json (가게 이름·위치·평점·영업시간·메뉴), tools/food/graph.json (build_graph.py), tools/ref/traced.json (캡처 좌표 맞춤)"""
 import sys, os, re, json, math
 from shapely.geometry import Polygon, Point
 from shapely.ops import nearest_points
@@ -20,7 +20,7 @@ def ll_loc(lat, lon):                                    # 위도 · 경도 → 
     e, n = _T.transform(lon, lat); e, n = e - _o[0], n - _o[1]
     return e * NY + n * NX, -e * NX + n * NY
 CATS = [["한식", "한", "#c4492a"], ["중식", "중", "#7b3fa0"], ["일식", "일", "#2f6fb5"], ["양식", "양", "#2e8b57"],
-        ["분식·패스트푸드", "분", "#c98500"], ["카페·디저트", "카", "#8a5a3b"], ["술집", "술", "#4a4f5c"], ["기타", "기", "#777777"]]
+        ["카페·디저트", "카", "#8a5a3b"], ["기타", "기", "#777777"]]
 polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in D["b"]]
 places, dropped = [], []
 for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
