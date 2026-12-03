@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>서울병원 근처 밥집 지도 — 순천향대학교 서울병원, 한남동</title>
+<title>서울병원 맛집여지도</title>
 <style>
 :root{--paper:#f3f0e8;--ink:#1c1b1f;--mute:#77736b;--line:#1c1b1f33;--panel:#f7f5efee;--accent:#d2502c}
 body.night{--paper:#0e1220;--ink:#dfe5f4;--mute:#8791ab;--line:#dfe5f433;--panel:#141a2bee;--accent:#ffb347}
@@ -160,7 +160,7 @@ body.fopen #hint{visibility:hidden}
 </div>
 
 <nav id="bar" aria-label="메뉴">
-<button class="brand" id="bBrand" title="처음 장면 다시 보기">서울병원 근처 밥집 지도 <span>순천향대학교 서울병원, 한남동</span></button>
+<button class="brand" id="bBrand" title="처음 장면 다시 보기">서울병원 맛집여지도</button>
 <div id="tools">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
   <button id="bPlan" hidden aria-pressed="false" title="건물만 검게 칠한 평면도">도면 보기</button>
@@ -874,7 +874,7 @@ function foodHover(e) { const i = intro === null ? foodHit(e.clientX, e.clientY)
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 function foodChips() {
   const cnt = CATS.map((_, k) => FP.filter(p => p.c === k).length);
-  $('cats').innerHTML = `<button data-c="-1" aria-pressed="${fcat === -1}">전체 <span class="num">${FP.length}</span></button>` + CATS.map((ct, k) => cnt[k] ? `<button data-c="${k}" aria-pressed="${fcat === k}"><i style="background:${ct[2]}"></i>${ct[0]} <span class="num">${cnt[k]}</span></button>` : '').join('') + `<button data-c="-2" aria-pressed="${fcat === -2}" title="지도에서 핀을 감춘다">핀 끄기</button>`;
+  $('cats').innerHTML = `<button data-c="-1" aria-pressed="${fcat === -1}">전체</button>` + CATS.map((ct, k) => cnt[k] ? `<button data-c="${k}" aria-pressed="${fcat === k}"><i style="background:${ct[2]}"></i>${ct[0]}</button>` : '').join('') + `<button data-c="-2" aria-pressed="${fcat === -2}" title="지도에서 핀을 감춘다">핀 끄기</button>`;
 }
 function foodList() {
   const L = FORD.filter(p => fcat < 0 || p.c === fcat);
@@ -883,20 +883,20 @@ function foodList() {
 function foodHead() {
   const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
   const from = myLoc ? '내 위치' : '병원 본관 앞';
-  $('fh').textContent = d ? FP[fsel].n : `식당 ${fcat >= 0 ? CATS[fcat][0] + ' ' : ''}${FORD.filter(p => fcat < 0 || p.c === fcat).length}곳`;
+  $('fh').textContent = d ? FP[fsel].n : (fcat >= 0 ? CATS[fcat][0] : '식당과 카페');
   $('fp').textContent = d ? CATS[FP[fsel].c][0] + (FP[fsel].kind ? ', ' + FP[fsel].kind : '') + (FP[fsel].g ? ' (추정)' : '') + (FP[fsel].v ? ' · 직접 확인한 가게' : '') : `${from}에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.`;
 }
 function foodDetail(p) {
   const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
   const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
-  const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], p.hours ? ['영업', esc(p.hours)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['메모', esc(p.memo)] : null].filter(Boolean);
-  const menu = `<h4>메뉴</h4>` + (p.photo || (p.menus && p.menus.length) ? `${p.photo ? `<img class="ph" src="${p.photo}" alt="${esc(p.n)} 음식 사진">` : ''}${p.menus && p.menus.length ? `<ul class="mn">${p.menus.map(m => `<li><span>${esc(m[0])}${m[2] ? `<small>${esc(m[2])}</small>` : ''}</span><b class="num">${esc(m[1] || '')}</b></li>`).join('')}</ul>` : ''}` : `<p class="empty">메뉴, 가격, 사진은 준비 중이다.</p>`);
+  const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], p.rate ? ['평점', p.rate.map(r => `${esc(r[0])} <b class="num">${esc(r[1])}</b>${r[2] ? ` <span style="color:var(--mute)" class="num">(${esc(r[2])})</span>` : ''}`).join('<br>')] : null, p.hours ? ['영업', esc(p.hours)] : null, p.tel ? ['전화', esc(p.tel)] : null, p.memo ? ['한마디', esc(p.memo)] : null].filter(Boolean);
+  const menu = `<h4>메뉴</h4>` + (p.photo || (p.menus && p.menus.length) ? `${p.photo ? `<img class="ph" src="${p.photo}" alt="${esc(p.n)} 음식 사진">` : ''}${p.menus && p.menus.length ? `<ul class="mn">${p.menus.map(m => `<li><span>${esc(m[0])}${m[2] ? `<small>${esc(m[2])}</small>` : ''}</span><b class="num">${esc(m[1] || '')}</b></li>`).join('')}</ul>` : ''}` : `<p class="empty">메뉴와 가격은 준비 중이다.</p>`);
   $('fd').innerHTML = `<div class="go" style="margin-top:0"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
 <h4>${myLoc ? '내 위치' : '병원 본관 앞'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
 <h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
 <a class="nv" target="_blank" rel="noopener" href="${p.naver ? esc(p.naver) : 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' 한남동')}">네이버 지도 보기</a>
 ${menu}
-<p class="note">${p.v ? '상호와 위치는 지도 링크에서 확인했다.' : '상호와 위치는 네이버 지도 화면에서 읽었다.'} 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
+<p class="note">${p.rate ? '위치, 평점, 영업시간, 메뉴는 2026년 12월 카카오맵 · 네이버 · 구글 지도에 올라온 내용이라 바뀌었을 수 있다.' : p.v ? '상호와 위치는 지도 링크에서 확인했다.' : '상호와 위치는 네이버 지도 화면에서 읽었다.'} 길은 도로 중심선으로 잰 것이라 횡단보도 위치나 건물 출입구에 따라 실제와 조금 다를 수 있다.</p>`;
 }
 function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
   const R = p.R, pts = R.pts.concat([[p.x, p.y]]), narrow = vw <= 760, padR = narrow ? 0 : Math.min(370, vw * .94), padB = narrow ? vh * .54 : 0;
