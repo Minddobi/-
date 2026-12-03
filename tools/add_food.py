@@ -8,7 +8,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 src, out = sys.argv[1], sys.argv[2]
 html = open(src, encoding="utf8").read()
 m = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S)
-D = json.loads(m.group(1)); NX, NY = D["meta"]["north"]; HW, HH = D["meta"]["w"] / 2, D["meta"]["h"] / 2
+D = json.loads(m.group(1)); NX, NY = D["meta"]["north"]; HW, HH = D["meta"]["w"] / 2, D["meta"]["h"] / 2; MCX, MCY = D["meta"].get("cx", 0), D["meta"].get("cy", 0)
 P = json.load(open(os.path.join(here, "ref/traced.json")))["georef"]
 def to_loc(px, py):                                      # trace_reference.py와 같은 식
     S, cx, cy, rot = P; e, n = (px - cx) / S, (cy - py) / S
@@ -20,7 +20,7 @@ polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in
 places, dropped = [], []
 for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
     x, y = to_loc(*p["px"])
-    if abs(x) > HW - 2 or abs(y) > HH - 2: dropped.append(p["name"]); continue
+    if abs(x - MCX) > HW - 2 or abs(y - MCY) > HH - 2: dropped.append(p["name"]); continue
     pt = Point(x, y); bi = next((i for i, g in enumerate(polys) if g.contains(pt)), -1)
     if bi < 0:                                           # 건물 밖에 찍힌 아이콘은 12 m 안의 가장 가까운 건물 안쪽으로
         d, i = min((g.distance(pt), i) for i, g in enumerate(polys))
@@ -282,7 +282,7 @@ function foodFit(p) {                                     // 길 전체가 옆 �
   to.scale = clamp(Math.min(fw / Math.max(a1 - a0, 30), fh / Math.max(b1 - b0, 30)), sIso * (narrow ? .5 : .9), sIso * 3.2);
   const ca = (a0 + a1) / 2 + padR / 2 / to.scale, cb = (b0 + b1) / 2 - (padB / 2 - (narrow ? 50 : 30)) / to.scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];   // 화면 가운데가 볼 지면 점
   const x = (ca * -B.u[2] - -B.r[2] * cb) / det, y = (B.r[0] * cb - ca * B.u[0]) / det;
-  to.tx = clamp(x, -hw, hw); to.tz = clamp(-y, -hh, hh); tweens = []; tween(to, 900);
+  to.tx = clamp(x, CX - hw, CX + hw); to.tz = clamp(-y, -CY - hh, -CY + hh); tweens = []; tween(to, 900);
 }
 function foodPanel(on) { $('food').classList.toggle('open', on); $('bFood').setAttribute('aria-pressed', on); document.body.classList.toggle('fopen', on); if (on) setList(false); }
 function foodSelect(i, fly) {
@@ -309,7 +309,7 @@ $('bLoc').onclick = () => {
   if (!navigator.geolocation) { toast('이 브라우저는 위치를 알려 주지 않는다'); return; }
   toast('위치를 찾는 중');
   navigator.geolocation.getCurrentPosition(g => { const e = (g.coords.longitude - MT.lon) * Math.cos(MT.lat * RAD) * 111320, n = (g.coords.latitude - MT.lat) * 110574, x = e * MT.north[1] + n * MT.north[0], y = -e * MT.north[0] + n * MT.north[1];
-    if (Math.abs(x) > hw || Math.abs(y) > hh) { toast('지도 범위(병원 둘레 500 m × 350 m) 밖에 있어서 병원에서 출발하는 길을 보여 준다'); return; }
+    if (Math.abs(x - CX) > hw || Math.abs(y - CY) > hh) { toast('지도 범위 밖에 있어서 병원에서 출발하는 길을 보여 준다'); return; }
     setStart([x, y]); toast('내 위치에서 출발하는 길로 바꿨다'); if (fsel < 0) { tweens = []; tween({ tx: x, tz: -y, scale: Math.max(S.scale, sIso * 1.8) }, 800); } },
     err => toast(err.code === 1 ? '위치 권한이 꺼져 있다. 브라우저 설정에서 위치를 허용하면 쓸 수 있다' : '위치를 찾지 못했다'), { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
 };
@@ -323,7 +323,7 @@ INTRO = r'''// 처음 장면: 해 질 녘에서 밤, 아침을 지나 한낮까�
 const NAVV = { yaw: -9.2, pitch: 50 }, INTRO_S = 6, NOON = 780, SEEN = 'hannam-intro-seen';
 const narrow = () => vw <= 760;
 const navView = () => narrow() ? { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: vw / 300, tx: FMID[0], tz: -FMID[1], plan: 0, ex: 0 }      // 휴대폰: 가게가 모인 곳을 크게
-  : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410), tx: 0, tz: 0, plan: 0, ex: 0 };
+  : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410) * Math.min(1, 500 / W, 350 / H * 1.05), tx: CX, tz: -CY, plan: 0, ex: 0 };
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
 function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); dirty = shDirty = true; }
@@ -338,6 +338,7 @@ function introStep(t) {
 def rep(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a[:70]); return s.replace(a, b)
 h = html
+if "CX = MT.cx" not in h: h = rep(h, "const PL = 6, hw = W / 2, hh = H / 2;", "const PL = 6, hw = W / 2, hh = H / 2, CX = 0, CY = 0;")
 h = rep(h, "</style>", CSS + "</style>")
 h = re.sub(r"<title>.*?</title>", "<title>서울병원 근처 밥집 지도 — 순천향대학교 서울병원, 한남동</title>", h, count=1)
 h = rep(h, "@media (max-width:760px){#title h1{font-size:22px}#tools{top:auto;bottom:112px;max-width:none;left:12px;right:12px;justify-content:center}}", "@media (max-width:760px){#title h1{font-size:22px}}")

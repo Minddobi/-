@@ -74,3 +74,16 @@ python3 tools/add_food.py tools/base/hannam-axonometric_v11.html hannam-axonomet
 - 캡처에 보이는 40곳 가운데 지도 범위(500 m × 350 m) 안에 드는 23곳만 들어간다.
 - 길은 도로 중심선 그래프에서 가장 짧은 길을 찾은 것이다. 출발점은 본관 앞 승하차 진입로로 잡았다.
   횡단보도 위치와 건물 출입구는 반영하지 않는다.
+
+## 범위 넓히기
+
+다듬은 지도는 그대로 두고 바깥 띠만 자동 자료(Overture + 네이버 캡처 윤곽)로 채워 붙인다. 좌표 원점은 계속 병원 본관이다.
+
+```sh
+HANNAM_RECT="-250,-265,310,175" HANNAM_HOLE="-250,-175,250,175" python3 tools/prep_data.py raw/ big.json tools/ref/traced.json
+python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -250,-265,310,175 tools/base/hannam-axonometric_v12_560x440.html
+```
+
+- `tools/base/hannam-axonometric_v12_560x440.html`: 560 m × 440 m(오른쪽 +60 m, 아래쪽 +90 m). v11 건물 318동은 그대로, 옛 가장자리에서 잘려 있던 11동은 온전한 윤곽으로 바꿨고, 149동을 새로 붙였다.
+- 새로 붙인 건물은 자료에 `"new": 1`이 있고 벽·지붕색이 없어 희게 보인다. 층수는 모두 추정이다.
+- 이 파일을 다듬은 뒤 식당 기능을 붙일 때는 길 그래프도 같은 범위로 다시 만든다: `HANNAM_RECT="-250,-265,310,175" python3 tools/build_graph.py raw/ tools/food/graph.json`

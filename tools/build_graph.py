@@ -13,7 +13,7 @@ main = [r for r in B if r["class"] == "hospital" and (r["names"] or {}).get("pri
 c0 = proj(wkb.loads(main["geometry"])).centroid; cx, cy = c0.x, c0.y
 th = math.radians(30.5); ct, st = math.cos(th), math.sin(th)          # prep_data.py와 같은 회전
 loc = lambda g: shapely.transform(g, lambda a: np.column_stack(((a[:, 0] - cx) * ct + (a[:, 1] - cy) * st, -(a[:, 0] - cx) * st + (a[:, 1] - cy) * ct)))
-AREA = box(-250, -175, 250, 175).buffer(25)
+AREA = box(*map(float, os.environ.get("HANNAM_RECT", "-250,-175,250,175").split(","))).buffer(25)   # 넓힌 지도는 HANNAM_RECT="x0,y0,x1,y1"
 nodes, nid, edges, names = [], {}, [], []
 def node(key, p):
     if key not in nid: nid[key] = len(nodes); nodes.append([round(p.x, 1), round(p.y, 1)])

@@ -65,6 +65,9 @@ def loc(g):
 for L_ in (B, S, LU, INF):
     for r in L_: r["g"] = loc(r["g"])
 RECT = box(-W / 2, -H / 2, W / 2, H / 2)
+# 범위 넓히기: HANNAM_RECT="x0,y0,x1,y1"이면 그 네모(병원 본관이 원점)를 쓰고, HANNAM_HOLE이면 그 안쪽은 도로·보도 등을 만들지 않는다(이미 다듬은 지도에 덧붙일 때).
+if os.environ.get("HANNAM_RECT"): RECT = box(*map(float, os.environ["HANNAM_RECT"].split(",")))
+RCLIP = RECT.difference(box(*map(float, os.environ["HANNAM_HOLE"].split(",")))) if os.environ.get("HANNAM_HOLE") else RECT
 north = [round(st, 4), round(ct, 4)]   # 지도 좌표에서 북쪽 단위벡터
 
 # ---------- 참고 지도로 보정 ----------
@@ -348,9 +351,9 @@ road = unary_union([g.buffer(w / 2, cap_style=1, join_style=1) for g, w, *_ in c
 walk = unary_union([g.buffer(w / 2 + sw, cap_style=1, join_style=1) for g, w, sw, *_ in cars if sw > 0]) if cars else Polygon()
 footp = unary_union([g.buffer(w / 2, cap_style=2) for g, w, c in foots]) if foots else Polygon()
 bbuf = allb.buffer(0.15)
-road_c = road.intersection(RECT).difference(bbuf).buffer(0)
-walk_c = walk.difference(road.buffer(0.01)).intersection(RECT).difference(bbuf).buffer(0)
-foot_c = footp.difference(road.buffer(0.3)).difference(walk).intersection(RECT).difference(bbuf).buffer(0)
+road_c = road.intersection(RCLIP).difference(bbuf).buffer(0)
+walk_c = walk.difference(road.buffer(0.01)).intersection(RCLIP).difference(bbuf).buffer(0)
+foot_c = footp.difference(road.buffer(0.3)).difference(walk).intersection(RCLIP).difference(bbuf).buffer(0)
 
 def pack(g, amin=1.5, simp=0.12):
     o = []
@@ -382,7 +385,7 @@ for g, w, sw, cls, ow, link in cars:
         center = (not ow) and (n % 2 == 0) and k_ == n // 2
         try: l = g.offset_curve(off) if abs(off) > 0.01 else g
         except Exception: continue
-        l = l.intersection(RECT).difference(junc)
+        l = l.intersection(RCLIP).difference(junc)
         for pts in lines_of(l): lanes.append({"t": 1 if center else 0, "p": pts})
 
 # 횡단보도: 원본의 횡단 구간 + 횡단 지점
@@ -391,7 +394,7 @@ carlines = [(g, w) for g, w, sw, cls, ow, link in cars if w >= 5]
 def add_xw(pt, hint=None):
     best = min(carlines, key=lambda c: c[0].distance(pt))
     g, w = best
-    if g.distance(pt) > 9 or not RECT.contains(pt): return
+    if g.distance(pt) > 9 or not RCLIP.contains(pt): return
     s = g.project(pt); a = g.interpolate(max(0, s - 1)); b = g.interpolate(min(g.length, s + 1))
     dx, dy = b.x - a.x, b.y - a.y; L = math.hypot(dx, dy)
     if L < 1e-6: return
@@ -418,13 +421,13 @@ for g, w in big:
 # 폭이 다른 분리 차로가 나란하면 같은 횡단보도가 두 줄로 생긴다 → 그대로 둔다(각 차로를 건넌다)
 
 # 계단 표시선
-steps = [pts for g, w, c in foots if c == "steps" for pts in lines_of(g.intersection(RECT))]
+steps = [pts for g, w, c in foots if c == "steps" for pts in lines_of(g.intersection(RCLIP))]
 
 # 녹지
 green = unary_union([r["g"].buffer(0) for r in LU if r["class"] in ("park", "grass", "garden", "pitch", "playground", "forest", "meadow", "recreation_ground") and r["g"].geom_type in ("Polygon", "MultiPolygon")] or [Polygon()])
-green_c = green.intersection(RECT).difference(bbuf).difference(road.buffer(0.2)).difference(walk).difference(footp).buffer(0)
+green_c = green.intersection(RCLIP).difference(bbuf).difference(road.buffer(0.2)).difference(walk).difference(footp).buffer(0)
 
-rail_c = [pts for g in rails for pts in lines_of(g.intersection(RECT))]
+rail_c = [pts for g in rails for pts in lines_of(g.intersection(RCLIP))]
 
 data = {
     "meta": {"release": "2026-11-18.0", "lat": round(lat0, 6), "lon": round(lon0, 6), "theta": round(theta, 2), "north": north, "w": W, "h": H,
