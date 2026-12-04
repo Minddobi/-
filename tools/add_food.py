@@ -19,8 +19,8 @@ _T = Transformer.from_crs(4326, 5186, always_xy=True); _o = _T.transform(D["meta
 def ll_loc(lat, lon):                                    # 위도 · 경도 → 지도 좌표 (원점은 병원 본관, 북쪽 벡터로 회전)
     e, n = _T.transform(lon, lat); e, n = e - _o[0], n - _o[1]
     return e * NY + n * NX, -e * NX + n * NY
-CATS = [["한식", "한", "#c4492a"], ["중식", "중", "#7b3fa0"], ["일식", "일", "#2f6fb5"], ["양식", "양", "#2e8b57"],
-        ["카페·디저트", "카", "#8a5a3b"], ["기타", "기", "#777777"]]
+CATS = [["한식", "한", "#e60012", "#fff"], ["중식", "중", "#ffd400", "#1c1b1f"], ["일식", "일", "#0a4dff", "#fff"], ["양식", "양", "#00a63e", "#fff"],
+        ["카페·디저트", "카", "#ff6a00", "#fff"], ["기타", "기", "#666666", "#fff"]]      # 이름, 핀 글자, 핀 색(한눈에 갈리는 원색), 글자색
 polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in D["b"]]
 places, dropped = [], []
 for p in json.load(open(os.path.join(here, os.environ.get("HANNAM_PLACES", "food/places.json"))))["places"]:
@@ -54,7 +54,7 @@ food = json.dumps({"cats": CATS, "places": places, "graph": G}, ensure_ascii=Fal
 
 CSS = r'''
 /* ── 메뉴바 · 식당 ── */
-:root{--bar:46px;--route:#1d4ed8}
+:root{--bar:58px;--route:#1d4ed8}
 body.night{--route:#7aa7ff}
 #time,#hint{display:none!important}
 #fab{position:fixed;right:12px;top:calc(var(--bar) + 52px);z-index:3;display:flex;flex-direction:column;gap:8px;transition:right .3s ease}
@@ -66,7 +66,7 @@ body.night{--route:#7aa7ff}
 #food .num,#cats .num{font-family:inherit;font-variant-numeric:tabular-nums}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--bar);z-index:4;display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--ink);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
-#bar .brand{display:flex;gap:8px;padding:0 16px;align-self:stretch;align-items:center;font-size:17px;font-weight:800;letter-spacing:-.02em;border:0;background:transparent;color:var(--ink);cursor:pointer}
+#bar .brand{display:flex;gap:8px;padding:0 16px;align-self:stretch;align-items:center;font-size:23px;font-weight:700;letter-spacing:-.02em;border:0;background:transparent;color:var(--ink);cursor:pointer}
 #bar .brand:hover{background:transparent;color:var(--ink)}
 #bar .brand span{font-size:11.5px;font-weight:500;color:var(--mute);letter-spacing:0}
 #tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
@@ -77,7 +77,8 @@ body.night{--route:#7aa7ff}
 #areas+#tools{margin-left:0}
 #areas[hidden]+#tools{margin-left:auto}
 @media (max-width:760px){#areas{gap:3px;padding:0 2px}#areas button{padding:0 7px;font-size:11.5px;height:28px}#bar .brand{font-size:14px!important;padding:0 8px!important}#tools button{padding:0 9px}}
-#tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
+@media (max-width:760px){:root{--bar:52px}#bar .brand{font-size:19px}#tools button{padding:0 14px;font-size:15px}#cats button{font-size:14px;padding:5px 10px 5px 8px}#cats button i{width:13px;height:13px}}
+#tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 20px;height:100%;font-size:17px;font-weight:700}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #tools button[hidden]{display:none}
 #tools #bFood{order:-1;background:var(--ink);color:var(--paper);font-weight:700;border-left:0;padding:0 18px}
@@ -85,10 +86,10 @@ body.night{--route:#7aa7ff}
 #title{top:calc(var(--bar) + 50px);display:none;z-index:3;max-height:calc(100vh - 260px);overflow:auto;pointer-events:auto}
 #title.open{display:block}
 #list,#food{top:var(--bar)}
-#cats{position:fixed;left:0;padding:0 28px 0 16px;top:calc(var(--bar) + 10px);right:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
+#cats{position:fixed;left:0;padding:2px 28px 2px 16px;top:calc(var(--bar) + 10px);right:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
 #cats::-webkit-scrollbar{display:none}
-#cats button{pointer-events:auto;flex:none;padding:4px 9px 4px 7px;font-size:12px;display:flex;align-items:center;gap:5px}
-#cats button i{width:10px;height:10px;border-radius:50%;display:block;flex:none}
+#cats button{pointer-events:auto;flex:none;padding:6px 13px 6px 10px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:7px}
+#cats button i{width:15px;height:15px;box-shadow:0 0 0 1px var(--ink);border-radius:50%;display:block;flex:none}
 #cats button .num{opacity:.6;font-size:11px}
 #food{position:fixed;right:0;bottom:0;width:min(370px,94vw);background:color-mix(in srgb,var(--paper) 97%,transparent);border-left:1px solid var(--ink);transform:translateX(102%);transition:transform .3s ease;display:flex;flex-direction:column;z-index:5}
 #food.open{transform:none}
@@ -148,7 +149,7 @@ body.fopen #hint{visibility:hidden}
 #qr svg{display:block;width:100%;height:auto;border:1px solid var(--line)}
 #qr .u{margin:10px 0 14px;font-size:11.5px;word-break:break-all}
 #qr button{width:100%}
-@media (max-width:760px){#bar .brand{font-size:15px;padding:0 12px}#bar .brand span{display:none}#cats button .num{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
+@media (max-width:760px){#bar .brand{padding:0 12px}#bar .brand span{display:none}#cats button .num{display:none}#food{width:100%;top:auto;height:54vh;border-left:0;border-top:1px solid var(--ink);transform:translateY(102%)}#food.open{transform:none}}
 '''
 BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
 <button class="brand" id="bBrand" title="처음 장면 다시 보기">서울병원 맛집여지도</button>
@@ -182,7 +183,7 @@ PANEL = '''<aside id="food" aria-label="식당 목록">
 JS = r'''
 /* ───────────── 8. 식당: 핀 · 목록 · 길안내 ───────────── */
 const FD = JSON.parse($('food-data').textContent), FG = FD.graph, FP = FD.places, CATS = FD.cats;
-const SANS = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', WALK = 67;   // 걷는 속도 m/분 (시속 4 km)
+const SANS = '"REATIC","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', WALK = 67;   // 걷는 속도 m/분 (시속 4 km)
 FG.e.forEach(e => { let s = 0; const c = e[4]; for (let i = 2; i < c.length; i += 2) s += Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]); e.L = s; });
 function snap(x, y, only) {                               // 가장 가까운 길 위의 점
   let best = null;
@@ -262,32 +263,32 @@ function foodOverlay(c, ink) {
   const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
   const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
   L.forEach(o => { o.hx = o.a[0]; });                      // 같은 건물에 있는 가게는 핀 머리가 겹치므로 옆으로 벌린다
-  for (let it = 0; it < 6; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], dy = Math.abs(u.a[1] - v.a[1]), dx = v.hx - u.hx, need = 25;
-    if (dy < 20 && Math.abs(dx) < need) { const m = (need - Math.abs(dx)) / 2 + .01, sg = dx > 0 || (dx === 0 && u.p.i < v.p.i) ? 1 : -1; u.hx -= sg * m; v.hx += sg * m; } }
+  for (let it = 0; it < 6; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], dy = Math.abs(u.a[1] - v.a[1]), dx = v.hx - u.hx, need = 33;
+    if (dy < 27 && Math.abs(dx) < need) { const m = (need - Math.abs(dx)) / 2 + .01, sg = dx > 0 || (dx === 0 && u.p.i < v.p.i) ? 1 : -1; u.hx -= sg * m; v.hx += sg * m; } }
   const boxes = [], hit = (x, y, w, h) => boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
-  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.hx - 11, o.a[1] - (big ? 46 : 36), 22, big ? 46 : 36]); });
+  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.hx - 14, o.a[1] - (big ? 56 : 44), 28, big ? 56 : 44]); });
   // 이름표: 고른 집 → 가리킨 집 → 병원에서 가까운 순으로, 겹치지 않는 것만
   const order = L.slice().sort((u, v) => (v.p.i === fsel) - (u.p.i === fsel) || (v.p.i === fhover) - (u.p.i === fhover) || u.p.R.len - v.p.R.len);
   c.textBaseline = 'middle';
-  order.forEach(o => { const big = o.p.i === fsel, st = big ? 30 : 22; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; const w = c.measureText(o.p.n).width + 12, h = big ? 22 : 18;
-    let x = o.hx + (big ? 16 : 12), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
-    if (hit(x, y, w, h) || (big && x + w > vw - 6)) { if (!hit(o.hx - (big ? 16 : 12) - w, y, w, h) || big) x = o.hx - (big ? 16 : 12) - w; else if (!force) return; }
+  order.forEach(o => { const big = o.p.i === fsel, st = big ? 37 : 28; c.font = (big ? '700 18px ' : '700 16px ') + SANS; const w = c.measureText(o.p.n).width + 14, h = big ? 28 : 24;
+    let x = o.hx + (big ? 20 : 16), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
+    if (hit(x, y, w, h) || (big && x + w > vw - 6)) { if (!hit(o.hx - (big ? 20 : 16) - w, y, w, h) || big) x = o.hx - (big ? 20 : 16) - w; else if (!force) return; }
     boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = still ? 9e9 : performance.now() - fselT, pop = el < 420 ? 1 + .45 * Math.sin(Math.PI * el / 420) * (1 - el / 420) - .5 * Math.max(0, 1 - el / 140) : 1;
   if (fsel >= 0 && el < 2700) dirty = true;                 // 효과가 도는 동안만 다시 그린다
-  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 30 : 22, r = (big ? 13 : 9.5) * (big ? pop : 1), col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
+  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 37 : 28, r = (big ? 16.5 : 13) * (big ? pop : 1), col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
     c.globalAlpha = pinA * (quiet && !big && p.i !== fhover ? .32 : 1);
     c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
-    c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = big ? 2.5 : 1.5; c.stroke();
+    c.beginPath(); c.arc(hx, y - st, r + 1.6, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill();
     if (big) { const a0 = c.globalAlpha;                    // 고른 가게: 물결 세 번, 그 뒤에는 옅은 테가 남는다
       for (let k = 0; k < 3; k++) { const t = (el - k * 500) / 1200; if (t > 0 && t < 1) { c.beginPath(); c.arc(hx, y - st, r + 4 + 30 * t, 0, 7); c.strokeStyle = col; c.lineWidth = 3 * (1 - t) + .5; c.globalAlpha = a0 * (1 - t) * .9; c.stroke(); } }
       c.globalAlpha = a0 * .28; c.beginPath(); c.arc(hx, y - st, r + 8, 0, 7); c.fillStyle = col; c.fill(); c.globalAlpha = a0;
-      c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = paper; c.lineWidth = 2.5; c.stroke(); }
-    if (big || p.i === fhover) { c.beginPath(); c.arc(hx, y - st, r + 2.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke(); }
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = (big ? '700 13px ' : '700 10.5px ') + SANS; c.fillText(CATS[p.c][1], hx, y - st + .5);
+      c.beginPath(); c.arc(hx, y - st, r + 1.6, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); }
+    if (big || p.i === fhover) { c.beginPath(); c.arc(hx, y - st, r + 3.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); }
+    c.fillStyle = CATS[p.c][3]; c.textAlign = 'center'; c.font = (big ? '700 17px ' : '700 14px ') + SANS; c.fillText(CATS[p.c][1], hx, y - st + 1);
     fhits.push({ i: p.i, x: hx, y: y - st, r: r + 4, lab: o.lab });
     if (o.lab) { const [bx, by, bw, bh] = o.lab; c.fillStyle = big ? ink : paper; c.fillRect(bx, by, bw, bh); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
-      c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 13px ' : '600 11.5px ') + SANS; c.fillText(p.n, bx + 6, by + bh / 2 + .5); } });
+      c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 18px ' : '700 16px ') + SANS; c.fillText(p.n, bx + 7, by + bh / 2 + 1); } });
   c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
 }
 function foodHit(x, y, slop = 0) {                         // slop: 손가락으로 누를 때 넉넉하게 잡는 여유 (px). 여럿이 걸리면 가장 가까운 핀
@@ -305,7 +306,7 @@ function foodChips() {
 }
 function foodList() {
   const L = FORD.filter(p => fcat < 0 || p.c === fcat);
-  $('fl').innerHTML = L.map(p => `<li data-i="${p.i}" tabindex="0"><span class="fpin" style="background:${CATS[p.c][2]}">${CATS[p.c][1]}</span><div><b>${esc(p.n)}</b><small>${CATS[p.c][0]}${p.kind ? ', ' + esc(p.kind) : ''}${p.g ? ' (추정)' : ''}${p.v ? ' <em class="ok">직접 확인</em>' : ''}</small></div><div class="d num">${p.R.min}분<small style="display:block">${m10(p.R.len)} m</small></div></li>`).join('');
+  $('fl').innerHTML = L.map(p => `<li data-i="${p.i}" tabindex="0"><span class="fpin" style="background:${CATS[p.c][2]};color:${CATS[p.c][3]}">${CATS[p.c][1]}</span><div><b>${esc(p.n)}</b><small>${CATS[p.c][0]}${p.kind ? ', ' + esc(p.kind) : ''}${p.g ? ' (추정)' : ''}${p.v ? ' <em class="ok">직접 확인</em>' : ''}</small></div><div class="d num">${p.R.min}분<small style="display:block">${m10(p.R.len)} m</small></div></li>`).join('');
 }
 function foodHead() {
   const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
@@ -377,7 +378,7 @@ function fitAll() {                                        // 병원과 모든 �
   const keep = { ...S }; Object.assign(S, { yaw: NAVV.yaw, pitch: NAVV.pitch, plan: 0 }); const B = basis(); Object.assign(S, keep);
   const pts = FP.map(p => [p.x, p.y]).concat([[hosp.x[0], hosp.x[1]], [0, 0]]);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; pts.forEach(q => { const a = B.r[0] * q[0] - B.r[2] * q[1], b = B.u[0] * q[0] - B.u[2] * q[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
-  const top = narrow() ? 130 : 150, bot = narrow() ? 90 : 46, side = narrow() ? 46 : 215, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
+  const top = narrow() ? 150 : 185, bot = narrow() ? 90 : 46, side = narrow() ? 46 : 215, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
   const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + (top - bot) / 2 / scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];
   return { yaw: NAVV.yaw, pitch: NAVV.pitch, scale, tx: (ca * -B.u[2] - -B.r[2] * cb) / det, tz: -(B.r[0] * cb - ca * B.u[0]) / det, plan: 0, ex: 0 }; }
 const navView = fitAll;                                    // 끝 장면: 넓은 화면에서도 가게와 병원이 화면에 꽉 차게
@@ -429,5 +430,18 @@ h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "fu
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
 h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
 h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, get myLoc() { return myLoc; }, startIntro,")
+h = h.replace('"Pretendard","Apple SD Gothic Neo"', '"REATIC","Pretendard","Apple SD Gothic Neo"')
+import base64 as _b64, io as _io
+from fontTools import subset as _ss
+from fontTools.ttLib import TTFont as _TT
+def _face(fn, weight):
+    f = _TT(os.path.join(here, "fonts", fn)); o = _ss.Options(); o.flavor = "woff"; o.layout_features = ["*"]; o.name_IDs = [1, 2]; o.notdef_outline = True
+    sb = _ss.Subsetter(o); sb.populate(text="".join(sorted(set(h) | set(map(chr, range(32, 127)))))); sb.subset(f); buf = _io.BytesIO(); f.flavor = "woff"; f.save(buf)
+    return '@font-face{font-family:"REATIC";font-weight:%s;font-style:normal;font-display:swap;src:url(data:font/woff;base64,%s) format("woff")}' % (weight, _b64.b64encode(buf.getvalue()).decode())
+# 다섯 굵기 가운데 획이 가장 굵어 멀리서도 읽히는 Narrow Bold 하나만 쓴다(나머지는 획이 가늘다). 폭이 좁으므로 본문 글자는 조금 키운다.
+FONT = "<style>" + _face("REATIC-NarrowBold.otf", "100 900") + "</style>\n"
+h = rep(h, 'font:13px/1.45 "REATIC"', 'font:15.5px/1.45 "REATIC"')
+h = rep(h, "</head>", FONT + "</head>")
+h = rep(h, "window.__map = {", "if (document.fonts) Promise.all([document.fonts.load('400 14px REATIC'), document.fonts.load('700 14px REATIC')]).then(() => { dirty = true; }).catch(() => {});   // 글꼴이 준비되면 이름표를 다시 그린다\nwindow.__map = {")
 open(out, "w", encoding="utf8").write(h)
 print("places", len(places), "dropped(범위 밖)", dropped, "| no building:", [p["n"] for p in places if p["b"] < 0], "|", os.path.getsize(out) // 1024, "KB")
