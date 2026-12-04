@@ -386,7 +386,7 @@ const navView = fitAll;                                    // 끝 장면: 넓은
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
 function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); introStep(0); dirty = shDirty = true; }
-function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); seen(); }
+function stopIntro() { if (intro === null) return; intro = null; S.yaw = ((S.yaw + 180) % 360 + 360) % 360 - 180; setClock(NOON); seen(); tween(navView(), 600); }   // 도중에 끊겨도 늘 기본 화면에서 시작
 function introStep(t) {
   const k = clamp(t / INTRO_S, 0, 1), v = navView();
   const zi = ease(k / .22), zo = easeIO((k - .2) / .8);      // 병원으로 다가갔다가(줌인) 돌면서 물러난다(줌아웃)
