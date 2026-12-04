@@ -49,6 +49,7 @@ G = json.load(open(os.path.join(here, "food/graph.json")))
 def dist0(c): return min(math.hypot(c[i], c[i + 1]) for i in range(0, len(c), 2))
 start = min((i for i, e in enumerate(G["e"]) if G["names"][e[2]] == ""), key=lambda i: dist0(G["e"][i][4]))   # 본관 앞 승하차 진입로
 G["names"].append("병원 진입로"); G["e"][start][2] = len(G["names"]) - 1; G["start"] = start
+G["sp"] = D["b"][1]["x"]; assert D["b"][1].get("n") == "동별관"      # 출발지: 사용자가 지도에 표시한 동별관
 food = json.dumps({"cats": CATS, "places": places, "graph": G}, ensure_ascii=False, separators=(",", ":"))
 
 CSS = r'''
@@ -118,7 +119,9 @@ body.fopen #hint{visibility:hidden}
 #fd ol li .m{color:var(--mute);font-size:12px}
 #fd dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
 #fd dt{color:var(--mute)}#fd dd{margin:0}
-#fd a.nv{display:block;margin-top:16px;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
+#fd .acts{display:flex;gap:8px;margin-top:16px}
+#fd .acts button{flex:none;padding:10px 14px;font-weight:650}
+#fd a.nv{flex:1;display:block;padding:10px 12px;text-align:center;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650}
 #fd a.nv:hover{background:var(--route);color:#fff}
 #fd .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);margin:4px 0 6px}
 #fd .mn{list-style:none;margin:0;padding:0}
@@ -146,7 +149,6 @@ BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
 '''
 BAR_CLOSE = '''  <button id="bReplay" hidden>처음 장면</button>
-  <button id="bQR" aria-haspopup="dialog" title="휴대폰으로 이 지도를 여는 QR 코드">QR 보기</button>
 </div>
 </nav>
 <div id="cats" aria-label="식당 종류"></div>
@@ -188,7 +190,7 @@ function cut(e, a, b) {                                   // 길 한 토막: 시
   return a > b ? o.reverse() : o;
 }
 const plen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
-const HSTART = snap(hosp.x[0], hosp.x[1], FG.start);      // 출발: 본관 앞 승하차 진입로
+const SP = FG.sp, HSTART = snap(SP[0], SP[1]);               // 출발: 동별관에서 가장 가까운 길
 let FSTART = HSTART, myLoc = null;
 function routeTo(pl) {
   const A = FSTART, B = snap(pl.x, pl.y), eA = FG.e[A.ei], eB = FG.e[B.ei], w = e => e[3] ? 1.6 : 1, n = FG.n.length;
@@ -240,7 +242,7 @@ function foodOverlay(c, ink) {
     const path = () => { c.beginPath(); line.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
     path(); c.strokeStyle = paper; c.lineWidth = 8; c.stroke(); path(); c.strokeStyle = accent; c.lineWidth = 4.5; c.stroke();
     const e = project(R.end[0], yR, -R.end[1]), g = project(p.x, yR, -p.y);
-    c.setLineDash([2, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(g[0], g[1]); if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.moveTo(q[0], q[1]); c.lineTo(line[0][0], line[0][1]); } c.stroke(); c.setLineDash([]);
+    c.setLineDash([2, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(g[0], g[1]); { const o = myLoc || SP, q = project(o[0], yR, -o[1]); c.moveTo(q[0], q[1]); c.lineTo(line[0][0], line[0][1]); } c.stroke(); c.setLineDash([]);
     c.font = '700 10px ' + SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
     R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
   }
@@ -296,19 +298,19 @@ function foodList() {
 }
 function foodHead() {
   const d = $('food').classList.contains('detail'); $('fBack').hidden = !d;
-  const from = myLoc ? '내 위치' : '병원 본관 앞';
+  const from = myLoc ? '내 위치' : '동별관';
   $('fh').textContent = d ? FP[fsel].n : (fcat >= 0 ? CATS[fcat][0] : '식당과 카페');
   $('fp').textContent = d ? CATS[FP[fsel].c][0] + (FP[fsel].kind ? ', ' + FP[fsel].kind : '') + (FP[fsel].g ? ' (추정)' : '') + (FP[fsel].v ? ' · 직접 확인한 가게' : '') : `${from}에서 걸어서 가까운 순서. 누르면 가는 길이 나온다.`;
 }
 function foodDetail(p) {
   const R = p.R, b = p.b >= 0 ? D.b[p.b] : null, ct = CATS[p.c], st = R.steps;
-  const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}를 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
+  const li = st.map((s, k) => { const nm = roadName(s), txt = k === 0 ? `${nm === '병원 진입로' ? '본관 앞 진입로' : nm}${/로$/.test(nm) ? '를' : '을'} 따라 <b>${compass(s.d)}쪽</b>으로` : `<b>${turnWord(s.ang)}</b>${Math.abs(s.ang) < 25 ? '해서' : ','} ${nm}${s.st ? '을 올라' : ' 따라'}`; return `<li data-k="${k}"><span>${txt}</span><span class="m num">${m10(s.len)} m</span></li>`; }).join('');
   const info = [['종류', ct[0] + (p.kind ? ', ' + esc(p.kind) : '') + (p.g ? ' <span style="color:var(--mute)">(아이콘과 상호로 짐작)</span>' : '')], p.rate ? ['평점', p.rate.map(r => `${esc(r[0])} <b class="num">${esc(r[1])}</b>${r[2] ? ` <span style="color:var(--mute)" class="num">(${esc(r[2])})</span>` : ''}`).join('<br>')] : null, p.hours ? ['영업', esc(p.hours)] : null, p.tel ? ['전화', esc(p.tel)] : null, null].filter(Boolean);
   const menu = `<h4>메뉴</h4>` + (p.photo || (p.menus && p.menus.length) ? `${p.photo ? `<img class="ph" src="${p.photo}" alt="${esc(p.n)} 음식 사진">` : ''}${p.menus && p.menus.length ? `<ul class="mn">${p.menus.map(m => `<li><span>${esc(m[0])}${m[2] ? `<small>${esc(m[2])}</small>` : ''}</span><b class="num">${esc(m[1] || '')}</b></li>`).join('')}</ul>` : ''}` : `<p class="empty">메뉴와 가격은 준비 중이다.</p>`);
   $('fd').innerHTML = `<div class="go" style="margin-top:0"><b class="num">걸어서 ${R.min}분</b><span class="num">${m10(R.len)} m</span></div>
-<h4>${myLoc ? '내 위치' : '병원 본관 앞'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
+<h4>${myLoc ? '내 위치' : '동별관'}에서 가는 길</h4><ol>${li}<li class="end"><span><b>도착</b>, ${R.side ? R.side + '에 ' : ''}${esc(p.n)}${R.off > 25 ? ` (길에서 ${m10(R.off)} m 안쪽)` : ''}</span><span></span></li></ol>
 <h4>가게 정보</h4><dl>${info.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
-<a class="nv" target="_blank" rel="noopener" href="${p.naver ? esc(p.naver) : 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' 한남동')}">네이버 지도 보기</a>
+<div class="acts"><a class="nv" target="_blank" rel="noopener" href="${p.naver ? esc(p.naver) : 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' 한남동')}">네이버 지도 보기</a><button id="bQR" aria-haspopup="dialog" title="휴대폰으로 이 지도를 여는 QR 코드">QR 보기</button></div>
 ${menu}`;
 }
 function foodFit(p) {                                     // 길 전체가 옆 목록에 가리지 않게 들어오도록
@@ -336,18 +338,18 @@ $('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (
 $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
 const qrShow = on => { $('qr').hidden = !on; if (on) $('qClose').focus(); };
-$('bQR').onclick = () => qrShow(true); $('qClose').onclick = () => qrShow(false); $('qr').addEventListener('click', e => { if (e.target === $('qr')) qrShow(false); });
+$('fd').addEventListener('click', e => { if (e.target.closest('#bQR')) qrShow(true); }); $('qClose').onclick = () => qrShow(false); $('qr').addEventListener('click', e => { if (e.target === $('qr')) qrShow(false); });
 $('fd').addEventListener('click', e => { const b = e.target.closest('#fShare'); if (!b) return; const done = () => { b.textContent = '링크를 복사했다'; setTimeout(() => { b.textContent = '이 가게 링크 복사'; }, 1800); };
   navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(location.href).then(done, () => prompt('이 주소를 복사하세요', location.href)) : prompt('이 주소를 복사하세요', location.href); });
 // 내 위치: 지도 범위 안이면 점을 찍고 거기서 출발하는 길로 바꾼다
 let toastT = 0; const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); };
 function setStart(loc) { myLoc = loc; FSTART = loc ? snap(loc[0], loc[1]) : HSTART; $('bLoc').setAttribute('aria-pressed', !!loc); reroute(); foodList(); foodHead(); if (fsel >= 0) { foodDetail(FP[fsel]); foodFit(FP[fsel]); } dirty = true; }
 $('bLoc').onclick = () => {
-  if (myLoc) { setStart(null); toast('병원 본관 앞에서 출발하는 길로 돌아왔다'); return; }
+  if (myLoc) { setStart(null); toast('동별관에서 출발하는 길로 돌아왔다'); return; }
   if (!navigator.geolocation) { toast('이 브라우저는 위치를 알려 주지 않는다'); return; }
   toast('위치를 찾는 중');
   navigator.geolocation.getCurrentPosition(g => { const e = (g.coords.longitude - MT.lon) * Math.cos(MT.lat * RAD) * 111320, n = (g.coords.latitude - MT.lat) * 110574, x = e * MT.north[1] + n * MT.north[0], y = -e * MT.north[0] + n * MT.north[1];
-    if (Math.abs(x - CX) > hw || Math.abs(y - CY) > hh) { toast('지도 범위 밖에 있어서 병원에서 출발하는 길을 보여 준다'); return; }
+    if (Math.abs(x - CX) > hw || Math.abs(y - CY) > hh) { toast('지도 범위 밖에 있어서 동별관에서 출발하는 길을 보여 준다'); return; }
     setStart([x, y]); toast('내 위치에서 출발하는 길로 바꿨다'); if (fsel < 0) { tweens = []; tween({ tx: x, tz: -y, scale: Math.max(S.scale, sIso * 1.8) }, 800); } },
     err => toast(err.code === 1 ? '위치 권한이 꺼져 있다. 브라우저 설정에서 위치를 허용하면 쓸 수 있다' : '위치를 찾지 못했다'), { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
 };
