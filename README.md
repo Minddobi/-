@@ -112,4 +112,14 @@ python3 tools/new_area.py tools/base/hannam-axonometric_v13_560x520.html it.json
 HANNAM_RECT="$R" python3 tools/build_graph.py raw/ tools/food/itaewon/graph.json
 ```
 
+두 지역을 나누지 않고 한 장에 담은 지도(630 × 955 m, 가게 33곳)는 `hannam-map-all.html`이다.
+
+```sh
+R="-320,-345,310,610"
+HANNAM_RECT="$R" HANNAM_HOLE="-250,-175,250,175" python3 tools/prep_data.py raw/ all.json tools/ref/traced.json
+python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html all.json $R tools/base/hannam-all_v1_630x955.html
+HANNAM_RECT="$R" python3 tools/build_graph.py raw/ tools/food/all/graph.json
+HANNAM_PLACES=food/all/places.json HANNAM_GRAPH=food/all/graph.json python3 tools/add_food.py tools/base/hannam-all_v1_630x955.html hannam-map-all.html
+```
+
 `hannam-map.html`은 표지 없이 지도만 여는 파일이다.
