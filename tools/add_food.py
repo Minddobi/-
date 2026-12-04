@@ -377,11 +377,10 @@ function fitAll() {                                        // 병원과 모든 �
   const keep = { ...S }; Object.assign(S, { yaw: NAVV.yaw, pitch: NAVV.pitch, plan: 0 }); const B = basis(); Object.assign(S, keep);
   const pts = FP.map(p => [p.x, p.y]).concat([[hosp.x[0], hosp.x[1]], [0, 0]]);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; pts.forEach(q => { const a = B.r[0] * q[0] - B.r[2] * q[1], b = B.u[0] * q[0] - B.u[2] * q[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
-  const top = 130, bot = 90, side = 46, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
+  const top = narrow() ? 130 : 150, bot = narrow() ? 90 : 46, side = narrow() ? 46 : 215, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
   const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + (top - bot) / 2 / scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];
   return { yaw: NAVV.yaw, pitch: NAVV.pitch, scale, tx: (ca * -B.u[2] - -B.r[2] * cb) / det, tz: -(B.r[0] * cb - ca * B.u[0]) / det, plan: 0, ex: 0 }; }
-const navView = () => narrow() || H > 560 ? fitAll()        // 세로로 긴 지도는 넓은 화면에서도 가게와 병원에 맞춘다
-  : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410) * Math.min(1, 500 / W, 350 / H * 1.05), tx: CX, tz: -CY, plan: 0, ex: 0 };
+const navView = fitAll;                                    // 끝 장면: 넓은 화면에서도 가게와 병원이 화면에 꽉 차게
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }
 function startIntro() { tweens = []; sel = -1; Object.assign(S, navView(), { yaw: NAVV.yaw - 360, pitch: 30 }); intro = performance.now(); introStep(0); dirty = shDirty = true; }
