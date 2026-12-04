@@ -259,36 +259,37 @@ function foodOverlay(c, ink) {
     R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
   }
   if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.fillStyle = accent; c.globalAlpha = pinA * .22; c.fill(); c.globalAlpha = pinA; c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); }
+  const Z = clamp(Math.pow(S.scale / navView().scale, .75), .85, 2.6), F = n => (n * Z).toFixed(1) + 'px ';      // 지도를 확대하면 핀과 이름표도 따라 커진다
   const quiet = fsel >= 0, small = narrow() && S.scale < .55;      // 길안내 중에는 다른 핀을 흐리게, 휴대폰에서 멀리 볼 때는 이름표를 접는다
   const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
   const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
   L.forEach(o => { o.hx = o.a[0]; });                      // 같은 건물에 있는 가게는 핀 머리가 겹치므로 옆으로 벌린다
-  for (let it = 0; it < 6; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], dy = Math.abs(u.a[1] - v.a[1]), dx = v.hx - u.hx, need = 33;
-    if (dy < 27 && Math.abs(dx) < need) { const m = (need - Math.abs(dx)) / 2 + .01, sg = dx > 0 || (dx === 0 && u.p.i < v.p.i) ? 1 : -1; u.hx -= sg * m; v.hx += sg * m; } }
+  for (let it = 0; it < 6; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], dy = Math.abs(u.a[1] - v.a[1]), dx = v.hx - u.hx, need = 33 * Z;
+    if (dy < 27 * Z && Math.abs(dx) < need) { const m = (need - Math.abs(dx)) / 2 + .01, sg = dx > 0 || (dx === 0 && u.p.i < v.p.i) ? 1 : -1; u.hx -= sg * m; v.hx += sg * m; } }
   const boxes = [], hit = (x, y, w, h) => boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
-  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.hx - 14, o.a[1] - (big ? 56 : 44), 28, big ? 56 : 44]); });
+  L.forEach(o => { const big = o.p.i === fsel; boxes.push([o.hx - 14 * Z, o.a[1] - (big ? 56 : 44) * Z, 28 * Z, (big ? 56 : 44) * Z]); });
   // 이름표: 고른 집 → 가리킨 집 → 병원에서 가까운 순으로, 겹치지 않는 것만
   const order = L.slice().sort((u, v) => (v.p.i === fsel) - (u.p.i === fsel) || (v.p.i === fhover) - (u.p.i === fhover) || u.p.R.len - v.p.R.len);
   c.textBaseline = 'middle';
-  order.forEach(o => { const big = o.p.i === fsel, st = big ? 37 : 28; c.font = (big ? '700 18px ' : '700 16px ') + SANS; const w = c.measureText(o.p.n).width + 14, h = big ? 28 : 24;
-    let x = o.hx + (big ? 20 : 16), y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
-    if (hit(x, y, w, h) || (big && x + w > vw - 6)) { if (!hit(o.hx - (big ? 20 : 16) - w, y, w, h) || big) x = o.hx - (big ? 20 : 16) - w; else if (!force) return; }
+  order.forEach(o => { const big = o.p.i === fsel, st = (big ? 37 : 28) * Z; c.font = '700 ' + F(big ? 18 : 16) + SANS; const w = c.measureText(o.p.n).width + 14 * Z, h = (big ? 28 : 24) * Z;
+    let x = o.hx + (big ? 20 : 16) * Z, y = o.a[1] - st - h / 2; const force = big || o.p.i === fhover; if (!force && (quiet || small)) return;
+    if (hit(x, y, w, h) || (big && x + w > vw - 6)) { if (!hit(o.hx - (big ? 20 : 16) * Z - w, y, w, h) || big) x = o.hx - (big ? 20 : 16) * Z - w; else if (!force) return; }
     boxes.push([x, y, w, h]); o.lab = [x, y, w, h]; });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = still ? 9e9 : performance.now() - fselT, pop = el < 420 ? 1 + .45 * Math.sin(Math.PI * el / 420) * (1 - el / 420) - .5 * Math.max(0, 1 - el / 140) : 1;
   if (fsel >= 0 && el < 2700) dirty = true;                 // 효과가 도는 동안만 다시 그린다
-  L.forEach(o => { const p = o.p, big = p.i === fsel, st = big ? 37 : 28, r = (big ? 16.5 : 13) * (big ? pop : 1), col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
+  L.forEach(o => { const p = o.p, big = p.i === fsel, st = (big ? 37 : 28) * Z, r = (big ? 16.5 : 13) * Z * (big ? pop : 1), col = CATS[p.c][2], x = o.a[0], y = o.a[1], hx = o.hx;
     c.globalAlpha = pinA * (quiet && !big && p.i !== fhover ? .32 : 1);
-    c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
+    c.strokeStyle = ink; c.lineWidth = big ? 1.6 : 1.1; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, y - st + r); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 1.8 * Z, 0, 7); c.fill();
     c.beginPath(); c.arc(hx, y - st, r + 1.6, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill();
     if (big) { const a0 = c.globalAlpha;                    // 고른 가게: 물결 세 번, 그 뒤에는 옅은 테가 남는다
-      for (let k = 0; k < 3; k++) { const t = (el - k * 500) / 1200; if (t > 0 && t < 1) { c.beginPath(); c.arc(hx, y - st, r + 4 + 30 * t, 0, 7); c.strokeStyle = col; c.lineWidth = 3 * (1 - t) + .5; c.globalAlpha = a0 * (1 - t) * .9; c.stroke(); } }
-      c.globalAlpha = a0 * .28; c.beginPath(); c.arc(hx, y - st, r + 8, 0, 7); c.fillStyle = col; c.fill(); c.globalAlpha = a0;
+      for (let k = 0; k < 3; k++) { const t = (el - k * 500) / 1200; if (t > 0 && t < 1) { c.beginPath(); c.arc(hx, y - st, r + (4 + 30 * t) * Z, 0, 7); c.strokeStyle = col; c.lineWidth = 3 * (1 - t) + .5; c.globalAlpha = a0 * (1 - t) * .9; c.stroke(); } }
+      c.globalAlpha = a0 * .28; c.beginPath(); c.arc(hx, y - st, r + 8 * Z, 0, 7); c.fillStyle = col; c.fill(); c.globalAlpha = a0;
       c.beginPath(); c.arc(hx, y - st, r + 1.6, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(hx, y - st, r, 0, 7); c.fillStyle = col; c.fill(); }
     if (big || p.i === fhover) { c.beginPath(); c.arc(hx, y - st, r + 3.5, 0, 7); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); }
-    c.fillStyle = CATS[p.c][3]; c.textAlign = 'center'; c.font = (big ? '700 17px ' : '700 14px ') + SANS; c.fillText(CATS[p.c][1], hx, y - st + 1);
+    c.fillStyle = CATS[p.c][3]; c.textAlign = 'center'; c.font = '700 ' + F(big ? 17 : 14) + SANS; c.fillText(CATS[p.c][1], hx, y - st + Z);
     fhits.push({ i: p.i, x: hx, y: y - st, r: r + 4, lab: o.lab });
     if (o.lab) { const [bx, by, bw, bh] = o.lab; c.fillStyle = big ? ink : paper; c.fillRect(bx, by, bw, bh); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
-      c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = (big ? '700 18px ' : '700 16px ') + SANS; c.fillText(p.n, bx + 7, by + bh / 2 + 1); } });
+      c.fillStyle = big ? paper : ink; c.textAlign = 'left'; c.font = '700 ' + F(big ? 18 : 16) + SANS; c.fillText(p.n, bx + 7 * Z, by + bh / 2 + Z); } });
   c.restore(); c.textAlign = 'left'; c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1;
 }
 function foodHit(x, y, slop = 0) {                         // slop: 손가락으로 누를 때 넉넉하게 잡는 여유 (px). 여럿이 걸리면 가장 가까운 핀
@@ -378,7 +379,7 @@ function fitAll() {                                        // 병원과 모든 �
   const keep = { ...S }; Object.assign(S, { yaw: NAVV.yaw, pitch: NAVV.pitch, plan: 0 }); const B = basis(); Object.assign(S, keep);
   const pts = FP.map(p => [p.x, p.y]).concat([[hosp.x[0], hosp.x[1]], [0, 0]]);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; pts.forEach(q => { const a = B.r[0] * q[0] - B.r[2] * q[1], b = B.u[0] * q[0] - B.u[2] * q[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
-  const top = narrow() ? 150 : 185, bot = narrow() ? 90 : 46, side = narrow() ? 46 : 215, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
+  const low = vh <= 500, top = low ? 142 : narrow() ? 150 : 185, bot = low ? 14 : narrow() ? 90 : 46, side = low ? 70 : narrow() ? 46 : 215, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
   const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + (top - bot) / 2 / scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];
   return { yaw: NAVV.yaw, pitch: NAVV.pitch, scale, tx: (ca * -B.u[2] - -B.r[2] * cb) / det, tz: -(B.r[0] * cb - ca * B.u[0]) / det, plan: 0, ex: 0 }; }
 const navView = fitAll;                                    // 끝 장면: 넓은 화면에서도 가게와 병원이 화면에 꽉 차게

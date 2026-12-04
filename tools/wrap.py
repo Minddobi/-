@@ -21,5 +21,12 @@ if "/* preload */" not in h:
     h = rep(h, "@keyframes scIn{", "#s39.pre{visibility:visible!important;opacity:1!important;z-index:0!important}\n@keyframes scIn{")
     h = rep(h, "f.onload=()=>{try{", "f.onload=()=>{try{if(S[cur].id==='sCover')f.contentWindow.__map.stopIntro()}catch(_){}try{")
     h = rep(h, "if(S[cur].id!=='sCover')return;go(cur+1);", "if(S[cur].id!=='sCover')return;go(cur+1);try{document.querySelector('#hnBox iframe').contentWindow.__map.startIntro()}catch(_){}")
+# 휴대폰: 16:9 무대에 가두지 않고 지도를 화면 전체에 깐다(지도가 휴대폰용 배치로 뜬다). 표지는 비율을 지키되 남는 자리를 종이색으로 채운다.
+if "/* phone-fill */" not in h:
+    h = rep(h, "@keyframes scIn{", "body.ph #hnBox{position:fixed!important;inset:0;z-index:-1}body.ph #hnBox iframe{width:100%!important;height:100%!important}"
+            "body.ph #hnBox.show{z-index:95;animation:scIn 1.1s cubic-bezier(.2,.7,.2,1) both}body.ph #wrap{background:#f4d2a3}body.ph #stage{box-shadow:none}body.ph #rot{display:none!important}\n@keyframes scIn{")
+    h = rep(h, "function hnSync(){const box=document.getElementById('hnBox'),", "/* phone-fill */const PH=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
+            "if(PH){document.body.classList.add('ph');document.body.appendChild(document.getElementById('hnBox'))}\nfunction hnSync(){const box=document.getElementById('hnBox'),")
+    h = rep(h, "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');", "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');box.classList.toggle('show',S[cur].id==='s39');")
 open(out, "w", encoding="utf8").write(h)
 print("wrapped", len(b) // 1024, "KB →", out)
