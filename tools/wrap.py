@@ -28,5 +28,12 @@ if "/* phone-fill */" not in h:
     h = rep(h, "function hnSync(){const box=document.getElementById('hnBox'),", "/* phone-fill */const PH=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
             "if(PH){document.body.classList.add('ph');document.body.appendChild(document.getElementById('hnBox'))}\nfunction hnSync(){const box=document.getElementById('hnBox'),")
     h = rep(h, "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');", "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');box.classList.toggle('show',S[cur].id==='s39');")
+if "/* tall-cover */" not in h:                              # 세로로 든 휴대폰: 표지를 높이에 맞춰 꽉 채우고, 제목 두루마리 → 서울병원 표시로 천천히 옮겨 간다
+    h = rep(h, "function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);document.getElementById('stage').style.transform=`scale(${s})`}",
+            "/* tall-cover */let panC=-1;function fit(){const st=document.getElementById('stage'),ph=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
+            "if(ph&&innerHeight>innerWidth){const s=innerHeight/900,w=innerWidth/s,c1=Math.max(800,1575-w/2),c0=Math.max(w/2+15,Math.min(c1,650));"
+            "if(panC<0){panC=c1;setTimeout(()=>{st.style.transition='transform 1.9s cubic-bezier(.45,0,.2,1)';panC=c0;fit()},3300)}"
+            "st.style.transform=`translateX(${(800-panC)*s}px) scale(${s})`}"
+            "else{const s=Math.min(innerWidth/1600,innerHeight/900);st.style.transform=`scale(${s})`}}")
 open(out, "w", encoding="utf8").write(h)
 print("wrapped", len(b) // 1024, "KB →", out)

@@ -430,6 +430,7 @@ h = rep(h, "else if (k === 'Escape') { setList(false); } });", "else if (k === '
 h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "function setList(on) { if (on) { foodSelect(-1); foodPanel(false); } $('list').classList.toggle('open', on);")
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
 h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
+h = rep(h, "S.yaw -= da; pinch", "S.yaw += da; pinch")              # 두 손가락 회전: 손가락이 도는 쪽으로 지도가 돈다
 h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, get myLoc() { return myLoc; }, startIntro,")
 h = h.replace('"Pretendard","Apple SD Gothic Neo"', '"PretendardMap","Pretendard","Apple SD Gothic Neo"')
 import base64 as _b64, io as _io
