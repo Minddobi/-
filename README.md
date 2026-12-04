@@ -96,7 +96,7 @@ python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -25
 `hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도를 고치면 두 단계를 차례로 돌린다.
 
 ```sh
-python3 tools/add_food.py tools/base/hannam-axonometric_v12_560x440.html hannam-map.html   # 지도 한 장
+python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html hannam-map.html   # 지도 한 장
 python3 tools/wrap.py hannam-map.html hannam-axonometric.html                              # 표지 파일 안에 끼워 넣기
 ```
 
