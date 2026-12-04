@@ -31,8 +31,11 @@ if "/* phone-fill */" not in h:
 # 세로로 든 휴대폰: 표지를 높이에 맞춰 꽉 채워 제목 두루마리가 펴지는 것을 보여 주고, 물러나며 표지 전체를 보여 준 뒤 원래대로 붉은 표시 속으로 들어간다
 FIT = ("/* tall-cover */let tallP=0;function fit(){const st=document.getElementById('stage'),ph=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
        "if(ph&&innerHeight>innerWidth&&tallP<2){const s=innerHeight/900,w=innerWidth/s,cx=Math.max(800,1575-w/2);"
-       "if(!tallP){tallP=1;setTimeout(()=>{st.style.transition='transform 1.8s cubic-bezier(.45,0,.2,1)';tallP=2;fit()},1900)}"
+       "if(!tallP){tallP=1;setTimeout(()=>{st.style.transition='transform 1.8s cubic-bezier(.45,0,.2,1)';tallP=2;fit();"
+       "const o=window.scOut;if(o)window.scOut=function(cb){const r=o(cb);if(r&&tallP===2){tallP=3;st.style.transition='transform 1.1s cubic-bezier(.5,0,.5,1) .2s';fit();"
+       "setTimeout(()=>{st.style.transition='none';tallP=2;fit()},2600)}return r}},1900)}"
        "st.style.transform=`translateX(${(800-cx)*s}px) scale(${s})`}"
+       "else if(tallP===3)st.style.transform=`translateX(0px) scale(${innerHeight/900})`;"
        "else st.style.transform=`translateX(0px) scale(${Math.min(innerWidth/1600,innerHeight/900)})`}\n")
 h, n = re.subn(r"(/\* tall-cover \*/[^\n]*?)?function fit\(\)\{.*?\}\s*(?=addEventListener\('resize',fit\))", lambda _: FIT, h, count=1, flags=re.S); assert n == 1
 open(out, "w", encoding="utf8").write(h)
