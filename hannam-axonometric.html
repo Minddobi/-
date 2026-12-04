@@ -452,7 +452,7 @@ let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:
 addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?next():go(cur-1);tx=null});
 document.getElementById('pv').onclick=()=>go(cur-1);document.getElementById('nx').onclick=()=>next();document.getElementById('fs').onclick=fsToggle;
 go((parseInt(location.hash.slice(1))||1)-1);
-/* auto-next */(function(){if(S[cur].id!=='sCover')return;setTimeout(function(){if(S[cur].id==='sCover'){bEnd=0;next()}},Math.max(0,bEnd-performance.now())+1500)})();
+/* auto-next */(function(){if(S[cur].id!=='sCover')return;setTimeout(function(){if(S[cur].id==='sCover'){bEnd=0;next()}},Math.max(0,bEnd-performance.now())+200)})();
 </script>
 </body>
 </html>
