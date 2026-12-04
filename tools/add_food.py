@@ -183,7 +183,7 @@ PANEL = '''<aside id="food" aria-label="식당 목록">
 JS = r'''
 /* ───────────── 8. 식당: 핀 · 목록 · 길안내 ───────────── */
 const FD = JSON.parse($('food-data').textContent), FG = FD.graph, FP = FD.places, CATS = FD.cats;
-const SANS = '"REATIC","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', WALK = 67;   // 걷는 속도 m/분 (시속 4 km)
+const SANS = '"Paperlogy","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', WALK = 67;   // 걷는 속도 m/분 (시속 4 km)
 FG.e.forEach(e => { let s = 0; const c = e[4]; for (let i = 2; i < c.length; i += 2) s += Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]); e.L = s; });
 function snap(x, y, only) {                               // 가장 가까운 길 위의 점
   let best = null;
@@ -430,18 +430,18 @@ h = rep(h, "function setList(on) { $('list').classList.toggle('open', on);", "fu
 h = rep(h, "if (e.target.closest && e.target.closest('#list')) return;", "if (e.target.closest && e.target.closest('#list,#food')) return;")
 h = rep(h, "rows(); window.addEventListener('resize', resize); resize();", JS + "rows(); window.addEventListener('resize', resize); resize();")
 h = rep(h, "window.__map = { S, D, startIntro,", "window.__map = { S, D, FP, foodSelect, get myLoc() { return myLoc; }, startIntro,")
-h = h.replace('"Pretendard","Apple SD Gothic Neo"', '"REATIC","Pretendard","Apple SD Gothic Neo"')
+h = h.replace('"Pretendard","Apple SD Gothic Neo"', '"Paperlogy","Pretendard","Apple SD Gothic Neo"')
 import base64 as _b64, io as _io
 from fontTools import subset as _ss
 from fontTools.ttLib import TTFont as _TT
 def _face(fn, weight):
     f = _TT(os.path.join(here, "fonts", fn)); o = _ss.Options(); o.flavor = "woff"; o.layout_features = ["*"]; o.name_IDs = [1, 2]; o.notdef_outline = True
     sb = _ss.Subsetter(o); sb.populate(text="".join(sorted(set(h) | set(map(chr, range(32, 127)))))); sb.subset(f); buf = _io.BytesIO(); f.flavor = "woff"; f.save(buf)
-    return '@font-face{font-family:"REATIC";font-weight:%s;font-style:normal;font-display:swap;src:url(data:font/woff;base64,%s) format("woff")}' % (weight, _b64.b64encode(buf.getvalue()).decode())
-# 다섯 굵기 가운데 획이 가장 굵어 멀리서도 읽히는 Narrow Bold 하나만 쓴다(나머지는 획이 가늘다). 폭이 좁으므로 본문 글자는 조금 키운다.
-FONT = "<style>" + _face("REATIC-NarrowBold.otf", "100 900") + "</style>\n"
-h = rep(h, 'font:13px/1.45 "REATIC"', 'font:15.5px/1.45 "REATIC"')
+    return '@font-face{font-family:"Paperlogy";font-weight:%s;font-style:normal;font-display:swap;src:url(data:font/woff;base64,%s) format("woff")}' % (weight, _b64.b64encode(buf.getvalue()).decode())
+# Paperlogy: 보통(Regular) · 조금 굵게(SemiBold) · 굵게(Bold) 세 굵기를 넣는다
+FONT = "<style>" + _face("Paperlogy-4Regular.ttf", "100 450") + _face("Paperlogy-6SemiBold.ttf", "451 650") + _face("Paperlogy-7Bold.ttf", "651 900") + "</style>\n"
+h = rep(h, 'font:13px/1.45 "Paperlogy"', 'font:14px/1.45 "Paperlogy"')
 h = rep(h, "</head>", FONT + "</head>")
-h = rep(h, "window.__map = {", "if (document.fonts) Promise.all([document.fonts.load('400 14px REATIC'), document.fonts.load('700 14px REATIC')]).then(() => { dirty = true; }).catch(() => {});   // 글꼴이 준비되면 이름표를 다시 그린다\nwindow.__map = {")
+h = rep(h, "window.__map = {", "if (document.fonts) Promise.all([document.fonts.load('400 14px Paperlogy'), document.fonts.load('700 14px Paperlogy')]).then(() => { dirty = true; }).catch(() => {});   // 글꼴이 준비되면 이름표를 다시 그린다\nwindow.__map = {")
 open(out, "w", encoding="utf8").write(h)
 print("places", len(places), "dropped(범위 밖)", dropped, "| no building:", [p["n"] for p in places if p["b"] < 0], "|", os.path.getsize(out) // 1024, "KB")
