@@ -259,7 +259,7 @@ function foodOverlay(c, ink) {
     R.steps.forEach((s, k) => { const q = project(s.p[0], yR, -s.p[1]); c.beginPath(); c.arc(q[0], q[1], 8.5, 0, 7); c.fillStyle = accent; c.fill(); c.strokeStyle = paper; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(k + 1, q[0], q[1] + .5); });
   }
   if (myLoc) { const q = project(myLoc[0], yR, -myLoc[1]); c.beginPath(); c.arc(q[0], q[1], 13, 0, 7); c.fillStyle = accent; c.globalAlpha = pinA * .22; c.fill(); c.globalAlpha = pinA; c.beginPath(); c.arc(q[0], q[1], 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); }
-  const Z = clamp(Math.pow(S.scale / navView().scale, .75), .85, 2.6), F = n => (n * Z).toFixed(1) + 'px ';      // 지도를 확대하면 핀과 이름표도 따라 커진다
+  const nv = navView().scale, Z0 = clamp(Math.sqrt(nv / 2.29), .56, 1), Z = clamp(Z0 * Math.pow(S.scale / nv, .85), Z0 * .85, 2.6), F = n => (n * Z).toFixed(1) + 'px ';      // 지도를 확대하면 핀과 이름표도 따라 커진다
   const quiet = fsel >= 0, small = narrow() && S.scale < .55;      // 길안내 중에는 다른 핀을 흐리게, 휴대폰에서 멀리 볼 때는 이름표를 접는다
   const L = FP.filter(p => fshown(p) || p.i === fsel).map(p => ({ p, a: project(p.x, top(p), -p.y) })).sort((u, v) => u.a[1] - v.a[1]);
   const on = L.findIndex(o => o.p.i === fsel); if (on >= 0) L.push(L.splice(on, 1)[0]);
