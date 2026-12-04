@@ -28,12 +28,12 @@ if "/* phone-fill */" not in h:
     h = rep(h, "function hnSync(){const box=document.getElementById('hnBox'),", "/* phone-fill */const PH=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
             "if(PH){document.body.classList.add('ph');document.body.appendChild(document.getElementById('hnBox'))}\nfunction hnSync(){const box=document.getElementById('hnBox'),")
     h = rep(h, "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');", "document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');box.classList.toggle('show',S[cur].id==='s39');")
-if "/* tall-cover */" not in h:                              # 세로로 든 휴대폰: 표지를 높이에 맞춰 꽉 채우고, 제목 두루마리 → 서울병원 표시로 천천히 옮겨 간다
-    h = rep(h, "function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);document.getElementById('stage').style.transform=`scale(${s})`}",
-            "/* tall-cover */let panC=-1;function fit(){const st=document.getElementById('stage'),ph=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
-            "if(ph&&innerHeight>innerWidth){const s=innerHeight/900,w=innerWidth/s,c1=Math.max(800,1575-w/2),c0=Math.max(w/2+15,Math.min(c1,650));"
-            "if(panC<0){panC=c1;setTimeout(()=>{st.style.transition='transform 1.9s cubic-bezier(.45,0,.2,1)';panC=c0;fit()},3300)}"
-            "st.style.transform=`translateX(${(800-panC)*s}px) scale(${s})`}"
-            "else{const s=Math.min(innerWidth/1600,innerHeight/900);st.style.transform=`scale(${s})`}}")
+# 세로로 든 휴대폰: 표지를 높이에 맞춰 꽉 채워 제목 두루마리가 펴지는 것을 보여 주고, 물러나며 표지 전체를 보여 준 뒤 원래대로 붉은 표시 속으로 들어간다
+FIT = ("/* tall-cover */let tallP=0;function fit(){const st=document.getElementById('stage'),ph=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;"
+       "if(ph&&innerHeight>innerWidth&&tallP<2){const s=innerHeight/900,w=innerWidth/s,cx=Math.max(800,1575-w/2);"
+       "if(!tallP){tallP=1;setTimeout(()=>{st.style.transition='transform 1.8s cubic-bezier(.45,0,.2,1)';tallP=2;fit()},1900)}"
+       "st.style.transform=`translateX(${(800-cx)*s}px) scale(${s})`}"
+       "else st.style.transform=`translateX(0px) scale(${Math.min(innerWidth/1600,innerHeight/900)})`}\n")
+h, n = re.subn(r"(/\* tall-cover \*/[^\n]*?)?function fit\(\)\{.*?\}\s*(?=addEventListener\('resize',fit\))", lambda _: FIT, h, count=1, flags=re.S); assert n == 1
 open(out, "w", encoding="utf8").write(h)
 print("wrapped", len(b) // 1024, "KB →", out)
