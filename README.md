@@ -100,7 +100,7 @@ python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html tmp/map
 HANNAM_PLACES=food/itaewon/places.json HANNAM_GRAPH=food/itaewon/graph.json \
   python3 tools/add_food.py tools/base/itaewon_v1_455x685.html tmp/map-i.html              # 이태원역 근처
 python3 tools/combine.py tmp/map-h.html tmp/map-i.html hannam-map.html                     # 두 지역을 한 파일로
-python3 tools/wrap.py hannam-map.html hannam-axonometric.html                              # 표지 파일 안에 끼워 넣기
+python3 tools/wrap.py hannam-map-all.html hannam-axonometric.html                          # 표지 파일 안에는 합친 지도를 넣는다
 ```
 
 이태원역 근처 지도(455 × 685 m, 병원에서 북서쪽 가게까지)의 바탕은 이렇게 만들었다. 좌표 원점은 같은 병원 본관이고, 새 범위에 든 다듬은 건물은 그대로, 나머지는 자동 자료다.
