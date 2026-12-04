@@ -93,33 +93,13 @@ python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -25
 
 ## 공개 파일을 만드는 순서
 
-`hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도는 두 지역(병원 근처, 이태원역 근처)을 한 파일에 넣고 위쪽 메뉴로 바꿔 본다. 지도를 고치면 차례로 돌린다.
+`hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도를 고치면 두 단계를 차례로 돌린다.
 
 ```sh
-python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html tmp/map-h.html    # 병원 근처
-HANNAM_PLACES=food/itaewon/places.json HANNAM_GRAPH=food/itaewon/graph.json \
-  python3 tools/add_food.py tools/base/itaewon_v1_455x685.html tmp/map-i.html              # 이태원역 근처
-python3 tools/combine.py tmp/map-h.html tmp/map-i.html hannam-map.html                     # 두 지역을 한 파일로
-python3 tools/wrap.py hannam-map-all.html hannam-axonometric.html                          # 표지 파일 안에는 합친 지도를 넣는다
+python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html hannam-map.html   # 지도 한 장(병원 근처, 30곳)
+python3 tools/wrap.py hannam-map.html hannam-axonometric.html                              # 표지 파일 안에 끼워 넣기
 ```
 
-이태원역 근처 지도(455 × 685 m, 병원에서 북서쪽 가게까지)의 바탕은 이렇게 만들었다. 좌표 원점은 같은 병원 본관이고, 새 범위에 든 다듬은 건물은 그대로, 나머지는 자동 자료다.
-
-```sh
-R="-320,-75,135,610"
-HANNAM_RECT="$R" python3 tools/prep_data.py raw/ it.json tools/ref/traced.json
-python3 tools/new_area.py tools/base/hannam-axonometric_v13_560x520.html it.json $R tools/base/itaewon_v1_455x685.html
-HANNAM_RECT="$R" python3 tools/build_graph.py raw/ tools/food/itaewon/graph.json
-```
-
-두 지역을 나누지 않고 한 장에 담은 지도(630 × 955 m, 가게 33곳)는 `hannam-map-all.html`이다.
-
-```sh
-R="-320,-345,310,610"
-HANNAM_RECT="$R" HANNAM_HOLE="-250,-175,250,175" python3 tools/prep_data.py raw/ all.json tools/ref/traced.json
-python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html all.json $R tools/base/hannam-all_v1_630x955.html
-HANNAM_RECT="$R" python3 tools/build_graph.py raw/ tools/food/all/graph.json
-HANNAM_PLACES=food/all/places.json HANNAM_GRAPH=food/all/graph.json python3 tools/add_food.py tools/base/hannam-all_v1_630x955.html hannam-map-all.html
-```
+이태원역 근처(가게 3곳)는 공개 지도에서 뺐다. 다시 넣을 때 쓸 자료와 도구는 남겨 두었다: `tools/food/itaewon/`, `tools/food/all/`, `tools/base/itaewon_v1_455x685.html`, `tools/base/hannam-all_v1_630x955.html`, `tools/new_area.py`, `tools/combine.py`. 가게 파일과 길 그래프는 `HANNAM_PLACES`, `HANNAM_GRAPH`로 `add_food.py`에 넘긴다.
 
 `hannam-map.html`은 표지 없이 지도만 여는 파일이다.
