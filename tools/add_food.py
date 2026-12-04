@@ -23,7 +23,7 @@ CATS = [["한식", "한", "#c4492a"], ["중식", "중", "#7b3fa0"], ["일식", "
         ["카페·디저트", "카", "#8a5a3b"], ["기타", "기", "#777777"]]
 polys = [Polygon(list(zip(b["p"][0][0::2], b["p"][0][1::2]))).buffer(0) for b in D["b"]]
 places, dropped = [], []
-for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
+for p in json.load(open(os.path.join(here, os.environ.get("HANNAM_PLACES", "food/places.json"))))["places"]:
     x, y = ll_loc(p["lat"], p["lon"]) if "lat" in p else to_loc(*p["px"])
     if abs(x - MCX) > HW - 2 or abs(y - MCY) > HH - 2: dropped.append(p["name"]); continue
     pt = Point(x, y); bi = next((i for i, g in enumerate(polys) if g.contains(pt)), -1)
@@ -45,11 +45,11 @@ for p in json.load(open(os.path.join(here, "food/places.json")))["places"]:
     for k in ("memo", "hours", "tel", "naver", "google", "kind", "rate"):
         if p.get(k): o[k] = p[k]
     places.append(o)
-G = json.load(open(os.path.join(here, "food/graph.json")))
+G = json.load(open(os.path.join(here, os.environ.get("HANNAM_GRAPH", "food/graph.json"))))
 def dist0(c): return min(math.hypot(c[i], c[i + 1]) for i in range(0, len(c), 2))
 start = min((i for i, e in enumerate(G["e"]) if G["names"][e[2]] == ""), key=lambda i: dist0(G["e"][i][4]))   # 본관 앞 승하차 진입로
 G["names"].append("병원 진입로"); G["e"][start][2] = len(G["names"]) - 1; G["start"] = start
-G["sp"] = D["b"][1]["x"]; assert D["b"][1].get("n") == "동별관"      # 출발지: 사용자가 지도에 표시한 동별관
+G["sp"] = next(b for b in D["b"] if b.get("n") == "동별관")["x"]      # 출발지: 사용자가 지도에 표시한 동별관
 food = json.dumps({"cats": CATS, "places": places, "graph": G}, ensure_ascii=False, separators=(",", ":"))
 
 CSS = r'''
@@ -70,6 +70,12 @@ body.night{--route:#7aa7ff}
 #bar .brand:hover{background:transparent;color:var(--ink)}
 #bar .brand span{font-size:11.5px;font-weight:500;color:var(--mute);letter-spacing:0}
 #tools{position:static;display:flex;gap:0;flex-wrap:nowrap;max-width:none;margin-left:auto}
+#areas{display:flex;align-items:center;gap:6px;margin:0 auto;padding:0 10px}
+#areas button{height:30px;padding:0 14px;border:1px solid var(--ink);border-radius:15px;background:transparent;color:var(--ink);font-size:13px;font-weight:600}
+#areas button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#areas[hidden]{display:none}
+#areas+#tools{margin-left:0}
+@media (max-width:760px){#areas{gap:3px;padding:0 2px}#areas button{padding:0 7px;font-size:11.5px;height:28px}#bar .brand{font-size:14px!important;padding:0 8px!important}#tools button{padding:0 9px}}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 14px;height:100%}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #tools button[hidden]{display:none}
@@ -145,6 +151,7 @@ body.fopen #hint{visibility:hidden}
 '''
 BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
 <button class="brand" id="bBrand" title="처음 장면 다시 보기">서울병원 맛집여지도</button>
+<div id="areas" role="group" aria-label="지역"><button data-a="h">병원 근처</button><button data-a="i">이태원역 근처</button></div>
 <div id="tools">
   <button id="bFood" aria-pressed="false" title="병원 둘레 식당 목록을 옆에 편다">식당 목록</button>
 '''
@@ -190,6 +197,9 @@ function cut(e, a, b) {                                   // 길 한 토막: 시
   return a > b ? o.reverse() : o;
 }
 const plen = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+const AREA = window.__AREA || 'h';                         // 지역 고르기(combine.py가 두 지역을 한 파일에 넣었을 때만 보인다)
+document.querySelectorAll('#areas button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.a === AREA); b.onclick = () => window.__setArea(b.dataset.a); });
+if (!window.__setArea) $('areas').hidden = true;
 const SP = FG.sp, HSTART = snap(SP[0], SP[1]);               // 출발: 동별관에서 가장 가까운 길
 let FSTART = HSTART, myLoc = null;
 function routeTo(pl) {
@@ -369,7 +379,7 @@ function fitAll() {                                        // 병원과 모든 �
   const top = 130, bot = 90, side = 46, scale = Math.min((vw - side * 2) / (a1 - a0), (vh - top - bot) / (b1 - b0));
   const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + (top - bot) / 2 / scale, det = B.r[0] * -B.u[2] - -B.r[2] * B.u[0];
   return { yaw: NAVV.yaw, pitch: NAVV.pitch, scale, tx: (ca * -B.u[2] - -B.r[2] * cb) / det, tz: -(B.r[0] * cb - ca * B.u[0]) / det, plan: 0, ex: 0 }; }
-const navView = () => narrow() ? fitAll()
+const navView = () => narrow() || H > 560 ? fitAll()        // 세로로 긴 지도는 넓은 화면에서도 가게와 병원에 맞춘다
   : { yaw: NAVV.yaw, pitch: NAVV.pitch, scale: Math.min(vw / 620, (vh - 130) / 410) * Math.min(1, 500 / W, 350 / H * 1.05), tx: CX, tz: -CY, plan: 0, ex: 0 };
 const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
 function setClock(m) { minutes = m; $('t').value = m; setSun(); }

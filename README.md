@@ -93,11 +93,23 @@ python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -25
 
 ## 공개 파일을 만드는 순서
 
-`hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도를 고치면 두 단계를 차례로 돌린다.
+`hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도는 두 지역(병원 근처, 이태원역 근처)을 한 파일에 넣고 위쪽 메뉴로 바꿔 본다. 지도를 고치면 차례로 돌린다.
 
 ```sh
-python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html hannam-map.html   # 지도 한 장
+python3 tools/add_food.py tools/base/hannam-axonometric_v13_560x520.html tmp/map-h.html    # 병원 근처
+HANNAM_PLACES=food/itaewon/places.json HANNAM_GRAPH=food/itaewon/graph.json \
+  python3 tools/add_food.py tools/base/itaewon_v1_455x685.html tmp/map-i.html              # 이태원역 근처
+python3 tools/combine.py tmp/map-h.html tmp/map-i.html hannam-map.html                     # 두 지역을 한 파일로
 python3 tools/wrap.py hannam-map.html hannam-axonometric.html                              # 표지 파일 안에 끼워 넣기
+```
+
+이태원역 근처 지도(455 × 685 m, 병원에서 북서쪽 가게까지)의 바탕은 이렇게 만들었다. 좌표 원점은 같은 병원 본관이고, 새 범위에 든 다듬은 건물은 그대로, 나머지는 자동 자료다.
+
+```sh
+R="-320,-75,135,610"
+HANNAM_RECT="$R" python3 tools/prep_data.py raw/ it.json tools/ref/traced.json
+python3 tools/new_area.py tools/base/hannam-axonometric_v13_560x520.html it.json $R tools/base/itaewon_v1_455x685.html
+HANNAM_RECT="$R" python3 tools/build_graph.py raw/ tools/food/itaewon/graph.json
 ```
 
 `hannam-map.html`은 표지 없이 지도만 여는 파일이다.
