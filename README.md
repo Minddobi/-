@@ -90,3 +90,14 @@ python3 tools/extend_base.py tools/base/hannam-axonometric_v11.html big.json -25
 - 새로 붙인 건물은 자료에 `"new": 1`이 있다. 벽·지붕색은 실제 색이 아니라 가까운 다듬은 건물 8동 가운데 하나의 색을 입힌 추정이고, 층수도 추정이다.
 - 잘려 있던 11동 가운데 5동은 옛 건물과 겹쳐서 다듬어 둔 층수·색을 물려받았다(`"new": 2`).
 - 이 파일을 다듬은 뒤 식당 기능을 붙일 때는 길 그래프도 같은 범위로 다시 만든다: `HANNAM_RECT="-250,-265,310,175" python3 tools/build_graph.py raw/ tools/food/graph.json`
+
+## 공개 파일을 만드는 순서
+
+`hannam-axonometric.html`은 표지(두루마리 장면)와 지도 두 장으로 된 파일이고, 지도는 그 안에 품겨 있다. 지도를 고치면 두 단계를 차례로 돌린다.
+
+```sh
+python3 tools/add_food.py tools/base/hannam-axonometric_v12_560x440.html hannam-map.html   # 지도 한 장
+python3 tools/wrap.py hannam-map.html hannam-axonometric.html                              # 표지 파일 안에 끼워 넣기
+```
+
+`hannam-map.html`은 표지 없이 지도만 여는 파일이다.
