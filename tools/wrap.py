@@ -11,5 +11,15 @@ h = h[:m.start(2)] + b + h[m.end(2):]
 GO = "go((parseInt(location.hash.slice(1))||1)-1);"
 AUTO = GO + "\n/* auto-next */(function(){if(S[cur].id!=='sCover')return;setTimeout(function(){if(S[cur].id==='sCover'){bEnd=0;next()}},Math.max(0,bEnd-performance.now())+200)})();"
 if "/* auto-next */" not in h: assert h.count(GO) == 1; h = h.replace(GO, AUTO)
+# 표지에서 지도로 끊김 없이: 지도를 표지가 뜰 때 미리 읽어 두고(보이지 않는 동안은 멈춰 둔다), 넘어가는 순간 지도의 처음 장면을 시작한다.
+# 넘어간 뒤에 읽기 시작하면 그동안 화면이 멈춘 것처럼 보인다.
+def rep(s, x, y):
+    assert s.count(x) == 1, (s.count(x), x[:60]); return s.replace(x, y)
+if "/* preload */" not in h:
+    # 미리 읽은 지도는 숨기지 않고 표지 바로 밑에 깔아 둔다. 숨겼다가 보이게 하면 그 순간 그림을 다시 올리느라 멈출 수 있다.
+    h = rep(h, "on=S[cur].id==='s39';", "on=S[cur].id==='s39'||S[cur].id==='sCover';/* preload */document.getElementById('s39').classList.toggle('pre',S[cur].id==='sCover');")
+    h = rep(h, "@keyframes scIn{", "#s39.pre{visibility:visible!important;opacity:1!important;z-index:0!important}\n@keyframes scIn{")
+    h = rep(h, "f.onload=()=>{try{", "f.onload=()=>{try{if(S[cur].id==='sCover')f.contentWindow.__map.stopIntro()}catch(_){}try{")
+    h = rep(h, "if(S[cur].id!=='sCover')return;go(cur+1);", "if(S[cur].id!=='sCover')return;go(cur+1);try{document.querySelector('#hnBox iframe').contentWindow.__map.startIntro()}catch(_){}")
 open(out, "w", encoding="utf8").write(h)
 print("wrapped", len(b) // 1024, "KB →", out)
