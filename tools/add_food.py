@@ -76,7 +76,7 @@ body.night{--route:#7aa7ff}
 #areas[hidden]{display:none}
 #areas+#tools{margin-left:0}
 #areas[hidden]+#tools{margin-left:auto}
-@media (max-width:760px){#areas{gap:3px;padding:0 2px}#areas button{padding:0 7px;font-size:11.5px;height:28px}#bar .brand{font-size:14px!important;padding:0 8px!important}#tools button{padding:0 9px}}
+@media (max-width:760px){#areas{gap:3px;padding:0 2px}#areas button{padding:0 7px;font-size:11.5px;height:28px}#bar .brand{font-size:21px!important;padding:0 14px!important}#tools button{padding:0 9px}}
 @media (max-width:760px){:root{--bar:52px}#bar .brand{font-size:19px}#tools button{padding:0 14px;font-size:15px}#cats button{font-size:13px;padding:4px 9px 4px 7px;gap:6px}#cats button i{width:12px;height:12px}#catsBox{pointer-events:auto;touch-action:none}}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 20px;height:100%;font-size:17px;font-weight:700}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
