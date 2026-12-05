@@ -77,7 +77,7 @@ body.night{--route:#7aa7ff}
 #areas+#tools{margin-left:0}
 #areas[hidden]+#tools{margin-left:auto}
 @media (max-width:760px){#areas{gap:3px;padding:0 2px}#areas button{padding:0 7px;font-size:11.5px;height:28px}#bar .brand{font-size:14px!important;padding:0 8px!important}#tools button{padding:0 9px}}
-@media (max-width:760px){:root{--bar:52px}#bar .brand{font-size:19px}#tools button{padding:0 14px;font-size:15px}#cats button{font-size:13px;padding:4px 9px 4px 7px;gap:6px}#cats button i{width:12px;height:12px}#cats{pointer-events:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:16px}}
+@media (max-width:760px){:root{--bar:52px}#bar .brand{font-size:19px}#tools button{padding:0 14px;font-size:15px}#cats button{font-size:13px;padding:4px 9px 4px 7px;gap:6px}#cats button i{width:12px;height:12px}#catsBox{pointer-events:auto;touch-action:none}}
 #tools button{border:0;border-left:1px solid var(--line);background:transparent;padding:0 20px;height:100%;font-size:17px;font-weight:700}
 #tools button:hover,#tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #tools button[hidden]{display:none}
@@ -86,8 +86,8 @@ body.night{--route:#7aa7ff}
 #title{top:calc(var(--bar) + 50px);display:none;z-index:3;max-height:calc(100vh - 260px);overflow:auto;pointer-events:auto}
 #title.open{display:block}
 #list,#food{top:var(--bar)}
-#cats{position:fixed;left:0;padding:2px 28px 2px 16px;top:calc(var(--bar) + 10px);right:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
-#cats::-webkit-scrollbar{display:none}
+#catsBox{position:fixed;left:0;right:0;top:calc(var(--bar) + 10px);padding:2px 16px;overflow:hidden;pointer-events:none;z-index:2}
+#cats{display:flex;gap:5px;width:max-content;will-change:transform}
 #cats button{pointer-events:auto;flex:none;padding:6px 13px 6px 10px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:7px}
 #cats button i{width:15px;height:15px;box-shadow:0 0 0 1px var(--ink);border-radius:50%;display:block;flex:none}
 #cats button .num{opacity:.6;font-size:11px}
@@ -160,7 +160,7 @@ BAR_OPEN = '''<nav id="bar" aria-label="메뉴">
 BAR_CLOSE = '''  <button id="bReplay" hidden>처음 장면</button>
 </div>
 </nav>
-<div id="cats" aria-label="식당 종류"></div>
+<div id="catsBox"><div id="cats" aria-label="식당 종류"></div></div>
 <div id="fab"><button id="bLoc" aria-pressed="false" aria-label="내 위치에서 출발" title="내 위치를 지도에 찍고 거기서 가는 길을 보여 준다"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><button id="bSun" aria-pressed="false" aria-label="밤 풍경 보기" title="밤 풍경 / 낮 풍경"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
 <div id="toast" role="status" hidden></div>
 '''
@@ -346,10 +346,19 @@ function foodSelect(i, fly) {
 function foodEsc() { if (fsel >= 0) foodSelect(-1); else foodPanel(false); }
 $('bFood').onclick = () => { const on = !$('food').classList.contains('open'); if (!on) foodSelect(-1); foodPanel(on); };
 $('fClose').onclick = () => { foodSelect(-1); foodPanel(false); }; $('fBack').onclick = () => foodSelect(-1);
-function catsMore() { const c = $('cats'), over = c.scrollWidth - c.clientWidth, L = c.scrollLeft > 6, R = c.scrollLeft < over - 6;   // 옆으로 더 있으면 그쪽 끝 버튼이 흐려지며 잘려 보인다
-  const m = over < 8 ? '' : `linear-gradient(90deg,${L ? 'transparent 4px,#000 70px' : '#000 0'},${R ? '#000 calc(100% - 96px),transparent calc(100% - 6px)' : '#000 100%'})`; c.style.webkitMaskImage = c.style.maskImage = m; }
-$('cats').addEventListener('scroll', catsMore, { passive: true }); addEventListener('resize', catsMore); setTimeout(catsMore, 0); setTimeout(catsMore, 1500);
-$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fcat = +b.dataset.c; if (fsel >= 0 && !fshown(FP[fsel])) foodSelect(-1); foodChips(); foodList(); foodHead(); dirty = true; });
+let catX = 0, catDrag = null, catSkip = 0, catRaf = 0;      // 분류 줄: 손가락으로 옆으로 밀어 넘긴다(브라우저 스크롤에 기대지 않고 직접 옮긴다)
+function catsMore(x = catX) { const box = $('catsBox'), c = $('cats'), over = Math.max(0, c.offsetWidth + 32 - box.clientWidth); catX = clamp(x, -over, 0); c.style.transform = `translateX(${catX}px)`;
+  const L = catX < -6, R = catX > -over + 6;               // 더 있는 쪽 끝 버튼이 흐려지며 잘려 보인다
+  box.style.webkitMaskImage = box.style.maskImage = over < 8 ? '' : `linear-gradient(90deg,${L ? 'transparent 4px,#000 70px' : '#000 0'},${R ? '#000 calc(100% - 96px),transparent calc(100% - 6px)' : '#000 100%'})`; }
+addEventListener('resize', () => catsMore()); setTimeout(catsMore, 0); setTimeout(catsMore, 1500);
+$('catsBox').addEventListener('pointerdown', e => { cancelAnimationFrame(catRaf); catDrag = { x: e.clientX, x0: catX, moved: false, lx: e.clientX, lt: performance.now(), v: 0 }; });
+$('catsBox').addEventListener('pointermove', e => { const d = catDrag; if (!d) return; const dx = e.clientX - d.x;
+  if (!d.moved && Math.abs(dx) > 7) { d.moved = true; try { $('catsBox').setPointerCapture(e.pointerId); } catch (_) {} }
+  if (d.moved) { const t = performance.now(); if (t > d.lt) d.v = .7 * (e.clientX - d.lx) / (t - d.lt) + .3 * d.v; d.lx = e.clientX; d.lt = t; catsMore(d.x0 + dx); e.stopPropagation(); } });
+const catEnd = () => { const d = catDrag; catDrag = null; if (!d || !d.moved) return; catSkip = performance.now();
+  let v = d.v * 16, step = () => { if (Math.abs(v) < .4) return; catsMore(catX + v); v *= .93; catRaf = requestAnimationFrame(step); }; step(); };   // 손을 떼면 조금 더 미끄러진다
+$('catsBox').addEventListener('pointerup', catEnd); $('catsBox').addEventListener('pointercancel', catEnd);
+$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || performance.now() - catSkip < 350) return; fcat = +b.dataset.c; if (fsel >= 0 && !fshown(FP[fsel])) foodSelect(-1); foodChips(); foodList(); foodHead(); dirty = true; });
 $('fl').addEventListener('click', e => { const li = e.target.closest('li'); if (li) foodSelect(+li.dataset.i, true); });
 $('fl').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 $('fd').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li || fsel < 0) return; const s = FP[fsel].R.steps[+li.dataset.k]; tweens = []; tween({ tx: s.p[0], tz: -s.p[1], scale: Math.max(S.scale, sIso * 2.4) }, 600); });
